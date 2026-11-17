@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,8 @@ import {
   TextInput,
   ActivityIndicator,
   Alert,
+  Platform,
+  Modal,
   ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -22,18 +24,32 @@ export default function SignUpScreen({ navigation, route }) {
   const [password, setPassword] = useState('');
   const [cep, setCep] = useState(onboardingCep);
   const [loading, setLoading] = useState(false);
+  const [dialog, setDialog] = useState(null);
+  const [registrationSubmitted, setRegistrationSubmitted] = useState(false);
+  const submissionLocked = useRef(false);
+
+  const showMessage = (title, message) => {
+    if (Platform.OS === 'web') {
+      setDialog({ title, message });
+    } else {
+      Alert.alert(title, message);
+    }
+  };
 
   const handleSignUp = async () => {
+    if (submissionLocked.current) return;
     if (!fullName || !email || !password) {
-      Alert.alert('Campos Obrigatórios', 'Por favor, preencha nome, e-mail e senha.');
+      showMessage('Campos Obrigatórios', 'Por favor, preencha nome, e-mail e senha.');
       return;
     }
 
     if (password.length < 6) {
-      Alert.alert('Senha Fraca', 'A senha deve ter pelo menos 6 caracteres.');
+      showMessage('Senha Fraca', 'A senha deve ter pelo menos 6 caracteres.');
       return;
     }
 
+    submissionLocked.current = true;
+    let authAccepted = false;
     setLoading(true);
     try {
       // Cadastro direto no Supabase (sem precisar de backend)
@@ -49,17 +65,52 @@ export default function SignUpScreen({ navigation, route }) {
           },
         },
       });
-      if (error) throw error;
+      if (error) {
+        if (error.code === 'user_already_exists' || error.code === 'email_exists'
+          || error.message === 'User already registered') {
+          showMessage('E-mail já cadastrado', 'Este e-mail já está cadastrado. Faça login ou recupere sua senha.');
+          return;
+        }
+        throw error;
+      }
 
-      // Criar perfil na tabela profiles do banco de dados (salvando array de objetivos e CEP)
+      if (!data?.user) {
+        throw new Error('Não foi possível confirmar o cadastro. Tente novamente.');
+      }
+
+      authAccepted = true;
+      setRegistrationSubmitted(true);
+      const token = data.session?.access_token;
+
+      // Sem sessão, a resposta não comprova a criação de uma nova conta.
+      // O fluxo de login já cria o perfil ausente após a autenticação.
+      if (!token) {
+        showMessage(
+          'Verifique seu e-mail',
+          'Se recebeu um link de confirmação, confirme seu e-mail antes de entrar. Se já possui uma conta, faça login ou recupere sua senha.'
+        );
+        return;
+      }
+
+      // Os objetivos permanecem nos metadados do usuário, não na tabela profiles.
       if (data?.user) {
-        await supabase.from('profiles').upsert({
+        const { error: profileError } = await supabase.from('profiles').insert({
           id: data.user.id,
           full_name: fullName.trim(),
           email: email.trim(),
           zip_code: cep.trim(),
-          objectives: onboardingObjectives,
         });
+        if (profileError) {
+          if (profileError.code === '23505') {
+            showMessage('Perfil já existente', 'Já existe um perfil para este cadastro. Os dados existentes foram preservados. Faça login para acessar sua conta.');
+            return;
+          }
+          showMessage(
+            'Perfil não salvo',
+            `A autenticação retornou um usuário, mas não foi possível salvar o perfil: ${profileError.message || 'Erro ao gravar os dados.'}\n\nSe recebeu um e-mail de confirmação, confirme-o antes de fazer login.`
+          );
+          return;
+        }
 
         // Se veio de um livro real da vitrine, salva na wishlist do novo usuário
         if (interestedBookId) {
@@ -74,29 +125,19 @@ export default function SignUpScreen({ navigation, route }) {
         }
       }
 
-      const token = data?.session?.access_token;
-
       if (token) {
         await AsyncStorage.setItem('@giralivro:token', token);
-        Alert.alert('Conta Criada!', 'Seu cadastro foi realizado com sucesso!');
+        showMessage('Conta Criada!', 'Seu cadastro foi realizado com sucesso!');
         // O listener do App.js vai detectar o login e navegar automaticamente
-      } else if (data?.user) {
-        // Supabase exige verificação de e-mail (sem token imediato)
-        Alert.alert(
-          'Confirme seu e-mail',
-          'Conta criada! Por favor, verifique seu e-mail para confirmar o cadastro.',
-          [{ text: 'OK' }]
-        );
-      } else {
-        throw new Error('Não foi possível obter a sessão após o cadastro.');
       }
     } catch (error) {
       console.log('SignUp error:', error);
-      Alert.alert(
+      showMessage(
         'Erro no Cadastro',
         error.message || 'Não foi possível concluir o cadastro. Verifique sua conexão ou tente outro e-mail.'
       );
     } finally {
+      if (!authAccepted) submissionLocked.current = false;
       setLoading(false);
     }
   };
@@ -188,9 +229,9 @@ export default function SignUpScreen({ navigation, route }) {
 
         {/* Botão Finalizar Cadastro */}
         <TouchableOpacity
-          style={[styles.primaryButton, loading && styles.buttonDisabled]}
+          style={[styles.primaryButton, (loading || registrationSubmitted) && styles.buttonDisabled]}
           onPress={handleSignUp}
-          disabled={loading}
+          disabled={loading || registrationSubmitted}
           activeOpacity={0.8}
         >
           {loading ? (
@@ -208,11 +249,82 @@ export default function SignUpScreen({ navigation, route }) {
           </TouchableOpacity>
         </View>
       </ScrollView>
+      {Platform.OS === 'web' && (
+        <Modal
+          visible={dialog !== null}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setDialog(null)}
+        >
+          <View style={styles.dialogOverlay}>
+            <View style={styles.dialogCard} accessibilityViewIsModal>
+              <Text style={styles.dialogTitle} accessibilityRole="header">
+                {dialog?.title}
+              </Text>
+              <ScrollView style={styles.dialogBody}>
+                <Text style={styles.dialogMessage}>{dialog?.message}</Text>
+              </ScrollView>
+              <TouchableOpacity
+                style={styles.dialogButton}
+                onPress={() => setDialog(null)}
+                accessibilityRole="button"
+                accessibilityLabel="OK, fechar mensagem"
+              >
+                <Text style={styles.dialogButtonText}>OK</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+      )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  dialogOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  dialogCard: {
+    width: '100%',
+    maxWidth: 360,
+    maxHeight: '85%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 24,
+  },
+  dialogTitle: {
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 20,
+    color: '#333333',
+    marginBottom: 12,
+  },
+  dialogBody: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
+  dialogMessage: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 15,
+    lineHeight: 22,
+    color: '#4F4F4F',
+  },
+  dialogButton: {
+    alignSelf: 'flex-end',
+    marginTop: 16,
+    minWidth: 64,
+    minHeight: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  dialogButtonText: {
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 16,
+    color: '#1E88E5',
+  },
   container: {
     flex: 1,
     backgroundColor: '#F5F5F6',

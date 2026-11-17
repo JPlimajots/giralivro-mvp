@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { View, ActivityIndicator } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -18,6 +18,7 @@ import VisitorScreen from './src/screens/VisitorScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import SignUpScreen from './src/screens/SignUpScreen';
 import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen';
+import ResetPasswordScreen from './src/screens/ResetPasswordScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import SearchScreen from './src/screens/SearchScreen';
@@ -34,9 +35,21 @@ import ChatConversationScreen from './src/screens/ChatConversationScreen';
 
 const Stack = createNativeStackNavigator();
 
+// Capturar antes de o cliente de autenticação remover os parâmetros do link.
+const callbackUrl = typeof window !== 'undefined' ? new URL(window.location.href) : null;
+const callbackHash = new URLSearchParams(callbackUrl?.hash.slice(1) || '');
+const isRecoveryCallback = callbackUrl?.searchParams.get('recovery') === '1'
+  || callbackHash.get('type') === 'recovery'
+  || callbackHash.get('error_code') === 'otp_expired';
+const hasRecoveryTokens = callbackHash.get('type') === 'recovery'
+  && Boolean(callbackHash.get('access_token')) && !callbackHash.has('error');
+
 export default function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [userToken, setUserToken] = useState(null);
+  const [recoveryStatus, setRecoveryStatus] = useState(isRecoveryCallback ? 'checking' : null);
+  const [returnScreen, setReturnScreen] = useState('Welcome');
+  const recoveryActive = useRef(isRecoveryCallback);
 
   let [fontsLoaded] = useFonts({
     Nunito_700Bold,
@@ -50,7 +63,18 @@ export default function App() {
     // Checar sessão real do Supabase
     const checkSession = async () => {
       try {
-        const { data: { session } } = await supabase.auth.getSession();
+        const { data: { session }, error } = await supabase.auth.getSession();
+        if (isRecoveryCallback) {
+          setRecoveryStatus(current => current === 'ready' ? current
+            : (!error && hasRecoveryTokens && session ? 'ready' : 'invalid'));
+          if (typeof window !== 'undefined') {
+            const cleanUrl = new URL(window.location.href);
+            cleanUrl.hash = '';
+            cleanUrl.searchParams.delete('recovery');
+            window.history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search);
+          }
+          return;
+        }
         if (session?.access_token) {
           setUserToken(session.access_token);
           await AsyncStorage.setItem('@giralivro:token', session.access_token);
@@ -64,6 +88,7 @@ export default function App() {
           await AsyncStorage.removeItem('@giralivro:token');
         }
       } catch (e) {
+        if (isRecoveryCallback) setRecoveryStatus('invalid');
         console.warn('Erro ao checar sessão:', e);
         setUserToken(null);
       } finally {
@@ -71,11 +96,18 @@ export default function App() {
       }
     };
 
-    checkSession();
-
     // Listener do Supabase para login/logout (incluindo OAuth como Google)
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
       console.log('Auth event:', event, '| session:', !!session);
+
+      if (event === 'PASSWORD_RECOVERY' && session) {
+        recoveryActive.current = true;
+        setRecoveryStatus('ready');
+        setIsLoading(false);
+        return;
+      }
+      // A sessão do link deve abrir a redefinição, não a página inicial.
+      if (recoveryActive.current && event !== 'SIGNED_OUT') return;
 
       if (event === 'SIGNED_OUT' || !session) {
         setUserToken(null);
@@ -110,6 +142,8 @@ export default function App() {
       }
     });
 
+    checkSession();
+
     return () => {
       authListener?.subscription?.unsubscribe();
     };
@@ -126,9 +160,20 @@ export default function App() {
   return (
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {userToken == null ? (
+        {recoveryStatus ? (
+          <Stack.Screen name="ResetPassword">
+            {() => <ResetPasswordScreen status={recoveryStatus} onReturn={(screen) => {
+              recoveryActive.current = false;
+              setReturnScreen(screen);
+              setUserToken(null);
+              setRecoveryStatus(null);
+            }} />}
+          </Stack.Screen>
+        ) : userToken == null ? (
           // Usuário Deslogado
-          <Stack.Group>
+          <Stack.Group navigationKey={returnScreen}>
+            {returnScreen === 'Login' && <Stack.Screen name="RecoveryLogin" component={LoginScreen} />}
+            {returnScreen === 'ForgotPassword' && <Stack.Screen name="RecoveryRetry" component={ForgotPasswordScreen} />}
             <Stack.Screen name="Welcome" component={WelcomeScreen} />
             <Stack.Screen name="ObjectiveScreen" component={ObjectiveScreen} />
             <Stack.Screen name="VisitorShowcaseScreen" component={VisitorShowcaseScreen} />

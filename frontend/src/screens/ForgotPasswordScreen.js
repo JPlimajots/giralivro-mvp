@@ -35,10 +35,11 @@ export default function ForgotPasswordScreen({ navigation }) {
 
     setLoading(true);
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
-      if (error) {
-        console.log('Reset password notice:', error);
-      }
+      const options = Platform.OS === 'web'
+        ? { redirectTo: `${window.location.origin}${window.location.pathname}?recovery=1` }
+        : undefined;
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), options);
+      if (error) throw error;
 
       const successMsg = 'Se este e-mail estiver cadastrado em nossa plataforma, você receberá um link com as instruções para redefinir sua senha em instantes. Verifique sua caixa de entrada e spam.';
       setStatusMessage({
@@ -49,13 +50,13 @@ export default function ForgotPasswordScreen({ navigation }) {
         Alert.alert('Instruções Enviadas', successMsg);
       }
     } catch (err) {
-      const successMsg = 'Se este e-mail estiver cadastrado em nossa plataforma, você receberá um link com as instruções para redefinir sua senha em instantes. Verifique sua caixa de entrada e spam.';
+      const errorMsg = 'Não foi possível enviar as instruções agora. Verifique sua conexão e tente novamente em alguns instantes.';
       setStatusMessage({
-        type: 'success',
-        text: successMsg,
+        type: 'error',
+        text: errorMsg,
       });
       if (Platform.OS !== 'web') {
-        Alert.alert('Instruções Enviadas', successMsg);
+        Alert.alert('Falha no envio', errorMsg);
       }
     } finally {
       setLoading(false);
