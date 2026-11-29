@@ -3,28 +3,31 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   ScrollView,
   TextInput,
   Image,
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Feather } from '@expo/vector-icons';
 import { supabase } from '../services/supabase';
 import { getAddressFromCep } from '../services/cep';
+import { COLORS, FONTS, RADII, SHADOWS, SPACING } from '../constants/theme';
+import { AppIcon, StatusBadge, EmptyState } from '../components/ui';
 import FilterBottomSheet from './FilterBottomSheet';
 
-export default function SearchScreen({ navigation }) {
+export default function SearchScreen({ navigation, route }) {
   const [queryText, setQueryText] = useState('');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [locationTagText, setLocationTagText] = useState('');
-  const [filterModalVisible, setFilterModalVisible] = useState(false);
+  const [filterModalVisible, setFilterModalVisible] = useState(
+    Boolean(route?.params?.openFilters)
+  );
   const [appliedFilters, setAppliedFilters] = useState({
-    genre: 'todos',
-    modality: 'todas',
-    maxDistance: 10,
+    genre: null,
+    modality: null,
+    maxDistance: null,
   });
 
   useEffect(() => {
@@ -40,11 +43,7 @@ export default function SearchScreen({ navigation }) {
           const zip = profile?.zip_code || user.user_metadata?.cep;
           if (zip) {
             const addr = await getAddressFromCep(zip);
-            if (addr?.formatted) {
-              setLocationTagText(`📍 ${addr.formatted}`);
-            } else {
-              setLocationTagText(`📍 CEP ${zip}`);
-            }
+            setLocationTagText(addr?.formatted || `CEP ${zip}`);
           } else {
             setLocationTagText('');
           }
@@ -64,7 +63,8 @@ export default function SearchScreen({ navigation }) {
         .order('created_at', { ascending: false });
 
       if (appliedFilters.modality && appliedFilters.modality !== 'todas') {
-        query = query.ilike('transaction_type', `%${appliedFilters.modality}%`);
+        const normalizedMod = appliedFilters.modality.replace('Ç', 'C').replace('Ã', 'A');
+        query = query.ilike('transaction_type', `%${normalizedMod.slice(0, 3)}%`);
       }
 
       const { data, error } = await query;
@@ -72,9 +72,17 @@ export default function SearchScreen({ navigation }) {
 
       let filtered = data || [];
 
+      if (appliedFilters.genre && appliedFilters.genre !== 'todos') {
+        const gTerm = appliedFilters.genre.toLowerCase();
+        filtered = filtered.filter((item) => {
+          const g = (item.books?.genre || item.genre || '').toLowerCase();
+          return g.includes(gTerm);
+        });
+      }
+
       if (queryText.trim()) {
         const term = queryText.trim().toLowerCase();
-        filtered = filtered.filter(item => {
+        filtered = filtered.filter((item) => {
           const title = item.books?.title?.toLowerCase() || '';
           const author = item.books?.author?.toLowerCase() || '';
           const isbn = item.books?.isbn || '';
@@ -95,110 +103,168 @@ export default function SearchScreen({ navigation }) {
     performSearch();
   }, [appliedFilters]);
 
+  const activeFilterCount = [
+    appliedFilters.modality,
+    appliedFilters.genre,
+    appliedFilters.maxDistance,
+  ].filter(Boolean).length;
+
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Header com Busca e Filtros */}
+    <SafeAreaView style={styles.container} edges={['top']}>
+      {/* Header com Busca Paper Cut e Botão de Filtros */}
       <View style={styles.header}>
-        <TouchableOpacity 
-          onPress={() => navigation.goBack()} 
-          style={styles.backBtn}
+        <Pressable
+          onPress={() => navigation.goBack()}
+          style={({ pressed }) => [styles.circleBtn, pressed && styles.pressedSoft]}
           accessibilityLabel="Voltar para a tela anterior"
           accessibilityRole="button"
         >
-          <Feather name="arrow-left" size={24} color="#333" />
-        </TouchableOpacity>
+          <AppIcon name="chevron-back" size={22} color={COLORS.text} />
+        </Pressable>
 
         <View style={styles.searchInputContainer}>
-          <Feather name="search" size={18} color="#757575" />
+          <AppIcon name="search-outline" size={18} color={COLORS.muted} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Buscar por obra, autor, ISBN..."
-            placeholderTextColor="#757575"
+            placeholder="Buscar obra, autor ou ISBN..."
+            placeholderTextColor={COLORS.muted}
             value={queryText}
             onChangeText={setQueryText}
             onSubmitEditing={performSearch}
+            returnKeyType="search"
             accessibilityLabel="Campo de busca de livros"
           />
+          {queryText.length > 0 ? (
+            <Pressable
+              onPress={() => {
+                setQueryText('');
+                setTimeout(performSearch, 0);
+              }}
+              hitSlop={8}
+              accessibilityLabel="Limpar busca"
+            >
+              <AppIcon name="close-circle" size={18} color={COLORS.muted} />
+            </Pressable>
+          ) : null}
         </View>
 
-        <TouchableOpacity 
-          style={styles.filterBtn} 
+        <Pressable
+          style={({ pressed }) => [
+            styles.filterBtn,
+            activeFilterCount > 0 && styles.filterBtnActive,
+            pressed && styles.pressedSoft,
+          ]}
           onPress={() => setFilterModalVisible(true)}
           accessibilityLabel="Filtrar resultados de busca"
           accessibilityRole="button"
         >
-          <Feather name="sliders" size={20} color="#1565C0" />
-        </TouchableOpacity>
+          <AppIcon
+            name="options-outline"
+            size={20}
+            color={activeFilterCount > 0 ? COLORS.white : COLORS.primary}
+          />
+          {activeFilterCount > 0 ? (
+            <View style={styles.filterCountBadge}>
+              <Text style={styles.filterCountText}>{activeFilterCount}</Text>
+            </View>
+          ) : null}
+        </Pressable>
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.resultsInfoRow}>
           <Text style={styles.resultsCountText}>
-            {results.length} resultado(s) encontrado(s)
+            {results.length} {results.length === 1 ? 'resultado' : 'resultados'}
           </Text>
-          <TouchableOpacity 
+
+          <Pressable
             onPress={() => navigation.navigate('Profile')}
             accessibilityLabel="Alterar localização ou CEP no perfil"
             accessibilityRole="button"
+            style={styles.locationChip}
           >
-            {locationTagText ? (
-              <Text style={styles.locationTag}>{locationTagText}</Text>
-            ) : (
-              <Text style={[styles.locationTag, { color: '#616161', fontStyle: 'italic' }]}>
-                📍 CEP não cadastrado — toque para adicionar
-              </Text>
-            )}
-          </TouchableOpacity>
+            <AppIcon name="location-outline" size={13} color={COLORS.primary} />
+            <Text style={styles.locationTag} numberOfLines={1}>
+              {locationTagText || 'Adicionar CEP'}
+            </Text>
+          </Pressable>
         </View>
 
         {loading ? (
-          <ActivityIndicator size="large" color="#1E88E5" style={{ marginVertical: 32 }} />
+          <ActivityIndicator size="large" color={COLORS.primary} style={{ marginVertical: 40 }} />
+        ) : results.length === 0 ? (
+          <EmptyState
+            icon="search-outline"
+            title="Nenhum livro encontrado"
+            description="Tente buscar por outro título, autor, ISBN ou ajuste os filtros selecionados."
+            actionLabel={activeFilterCount > 0 ? 'Limpar filtros' : undefined}
+            onAction={
+              activeFilterCount > 0
+                ? () => setAppliedFilters({ genre: null, modality: null, maxDistance: null })
+                : undefined
+            }
+          />
         ) : (
           <View style={styles.resultsList}>
-            {results.map((item) => (
-              <TouchableOpacity
-                key={item.id}
-                style={styles.bookCard}
-                onPress={() => navigation.navigate('BookDetails', { book: { ...item.books, ...item } })}
-                activeOpacity={0.8}
-              >
-                {item.books?.cover_image_url ? (
-                  <Image source={{ uri: item.books?.cover_image_url ? item.books.cover_image_url.split(',')[0] : '' }} style={styles.bookCover} resizeMode="cover" />
-                ) : (
-                  <View style={[styles.bookCover, { backgroundColor: '#E3F2FD', justifyContent: 'center', alignItems: 'center' }]}>
-                    <Feather name="book" size={28} color="#1E88E5" />
-                  </View>
-                )}
+            {results.map((item) => {
+              const coverUrl = item.books?.cover_image_url
+                ? item.books.cover_image_url.split(',')[0]
+                : null;
 
-                <View style={styles.bookInfo}>
-                  <Text style={styles.bookTitle} numberOfLines={1}>{item.books?.title || 'Sem título'}</Text>
-                  <Text style={styles.bookAuthor}>{item.books?.author || ''}</Text>
-                  <Text style={styles.bookLoc}>Disponível na sua região</Text>
-
-                  <View style={styles.badgeRow}>
-                    <View style={styles.modalityBadge}>
-                      <Text style={styles.modalityText}>
-                        {item.transaction_type} {item.price ? `R$ ${Number(item.price).toFixed(2)}` : ''}
-                      </Text>
-                    </View>
-                    {item.condition ? (
-                      <View style={styles.conditionBadge}>
-                        <Text style={styles.conditionText}>{item.condition}</Text>
+              return (
+                <Pressable
+                  key={item.id}
+                  style={({ pressed }) => [styles.bookCard, pressed && styles.pressedSoft]}
+                  onPress={() =>
+                    navigation.navigate('BookDetails', {
+                      book: { ...item.books, ...item },
+                    })
+                  }
+                >
+                  <View style={styles.bookCoverWrap}>
+                    {coverUrl ? (
+                      <Image
+                        source={{ uri: coverUrl }}
+                        style={styles.bookCover}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View style={styles.coverFallback}>
+                        <AppIcon name="book-outline" size={24} color={COLORS.primary} />
                       </View>
+                    )}
+                  </View>
+
+                  <View style={styles.bookInfo}>
+                    <Text style={styles.bookTitle} numberOfLines={2}>
+                      {item.books?.title || 'Sem título'}
+                    </Text>
+                    <Text style={styles.bookAuthor} numberOfLines={1}>
+                      {item.books?.author || 'Autor não informado'}
+                    </Text>
+
+                    <View style={styles.badgeRow}>
+                      <StatusBadge modality={item.transaction_type} />
+                      {item.condition ? (
+                        <StatusBadge label={item.condition} tone="neutral" />
+                      ) : null}
+                    </View>
+
+                    {item.price && Number(item.price) > 0 ? (
+                      <Text style={styles.priceText}>
+                        R$ {Number(item.price).toFixed(2).replace('.', ',')}
+                      </Text>
                     ) : null}
                   </View>
-                </View>
-              </TouchableOpacity>
-            ))}
 
-            {results.length === 0 && (
-              <Text style={styles.emptyText}>Nenhum livro encontrado para essa busca.</Text>
-            )}
+                  <AppIcon name="chevron-forward" size={18} color={COLORS.muted} />
+                </Pressable>
+              );
+            })}
           </View>
         )}
       </ScrollView>
 
-      {/* Modal BottomSheet de Filtros */}
       <FilterBottomSheet
         visible={filterModalVisible}
         onClose={() => setFilterModalVisible(false)}
@@ -212,141 +278,174 @@ export default function SearchScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F6',
+    backgroundColor: COLORS.background,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E0E0E0',
-    gap: 10,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    gap: SPACING.xs,
   },
-  backBtn: {
-    padding: 10,
-    minWidth: 44,
-    minHeight: 44,
+  circleBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: RADII.pill,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     justifyContent: 'center',
     alignItems: 'center',
+    ...SHADOWS.paper,
   },
   searchInputContainer: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F5F5F6',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    height: 48,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADII.pill,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 14,
+    height: 46,
+    gap: 8,
+    ...SHADOWS.paper,
   },
   searchInput: {
     flex: 1,
-    marginLeft: 8,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: FONTS.regular,
     fontSize: 14,
-    color: '#212121',
+    color: COLORS.text,
   },
   filterBtn: {
-    padding: 10,
-    minWidth: 44,
-    minHeight: 44,
+    width: 46,
+    height: 46,
+    borderRadius: RADII.md,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#E3F2FD',
-    borderRadius: 8,
+    position: 'relative',
+    ...SHADOWS.paper,
+  },
+  filterBtnActive: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  filterCountBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: COLORS.secondary,
+    borderWidth: 1.5,
+    borderColor: COLORS.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterCountText: {
+    fontFamily: FONTS.bold,
+    fontSize: 10,
+    color: COLORS.white,
+    fontVariant: ['tabular-nums'],
   },
   content: {
-    paddingHorizontal: 20,
+    paddingHorizontal: SPACING.md,
     paddingBottom: 40,
-    paddingTop: 16,
+    paddingTop: SPACING.xs,
   },
   resultsInfoRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
-    flexWrap: 'wrap',
+    marginBottom: SPACING.md,
     gap: 8,
   },
   resultsCountText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 14,
-    color: '#666',
+    fontFamily: FONTS.semibold,
+    fontSize: 13,
+    color: COLORS.subtitle,
+    fontVariant: ['tabular-nums'],
+  },
+  locationChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: COLORS.primaryLight,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADII.pill,
+    maxWidth: '62%',
   },
   locationTag: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: FONTS.semibold,
     fontSize: 12,
-    color: '#1E88E5',
+    color: COLORS.primary,
   },
   resultsList: {
-    gap: 12,
+    gap: SPACING.sm,
   },
   bookCard: {
     flexDirection: 'row',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderRadius: RADII.lg,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#E0E0E0',
+    borderColor: COLORS.border,
+    ...SHADOWS.paper,
+  },
+  bookCoverWrap: {
+    width: 68,
+    height: 94,
+    borderRadius: RADII.sm,
+    overflow: 'hidden',
+    backgroundColor: COLORS.surfaceMuted,
+    marginRight: 14,
   },
   bookCover: {
-    width: 65,
-    height: 90,
-    borderRadius: 6,
-    marginRight: 12,
+    width: '100%',
+    height: '100%',
+  },
+  coverFallback: {
+    flex: 1,
+    backgroundColor: COLORS.primaryLight,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   bookInfo: {
     flex: 1,
-    justifyContent: 'center',
+    paddingRight: 8,
   },
   bookTitle: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 16,
-    color: '#333',
+    fontFamily: FONTS.title,
+    fontSize: 15,
+    lineHeight: 20,
+    color: COLORS.text,
   },
   bookAuthor: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: FONTS.regular,
     fontSize: 13,
-    color: '#666',
-    marginBottom: 2,
-  },
-  bookLoc: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 12,
-    color: '#9E9E9E',
-    marginBottom: 6,
+    color: COLORS.subtitle,
+    marginTop: 2,
+    marginBottom: 8,
   },
   badgeRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 6,
   },
-  modalityBadge: {
-    backgroundColor: '#E3F2FD',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
+  priceText: {
+    fontFamily: FONTS.bold,
+    fontSize: 15,
+    color: COLORS.secondary,
+    marginTop: 6,
+    fontVariant: ['tabular-nums'],
   },
-  modalityText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 11,
-    color: '#1E88E5',
-  },
-  conditionBadge: {
-    backgroundColor: '#E8F5E9',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
-  },
-  conditionText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 11,
-    color: '#43A047',
-  },
-  emptyText: {
-    textAlign: 'center',
-    fontFamily: 'Inter_400Regular',
-    color: '#9E9E9E',
-    marginVertical: 24,
+  pressedSoft: {
+    opacity: 0.88,
   },
 });

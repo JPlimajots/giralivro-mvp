@@ -3,21 +3,32 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
-  TextInput,
-  ActivityIndicator,
+  Pressable,
   Alert,
   Platform,
   Modal,
   ScrollView,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Feather } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../services/supabase';
+import { COLORS, FONTS, RADII, SPACING } from '../constants/theme';
+import {
+  AppHeader,
+  AppIcon,
+  PaperCard,
+  AppInput,
+  AppButton,
+} from '../components/ui';
 
 export default function SignUpScreen({ navigation, route }) {
-  const { onboardingObjectives = [], onboardingCep = '', onboardingGenres = [], interestedBookId = null } = route.params || {};
+  const {
+    onboardingObjectives = [],
+    onboardingCep = '',
+    onboardingGenres = [],
+    interestedBookId = null,
+  } = route.params || {};
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -52,7 +63,6 @@ export default function SignUpScreen({ navigation, route }) {
     let authAccepted = false;
     setLoading(true);
     try {
-      // Cadastro direto no Supabase (sem precisar de backend)
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password: password,
@@ -66,9 +76,15 @@ export default function SignUpScreen({ navigation, route }) {
         },
       });
       if (error) {
-        if (error.code === 'user_already_exists' || error.code === 'email_exists'
-          || error.message === 'User already registered') {
-          showMessage('E-mail já cadastrado', 'Este e-mail já está cadastrado. Faça login ou recupere sua senha.');
+        if (
+          error.code === 'user_already_exists' ||
+          error.code === 'email_exists' ||
+          error.message === 'User already registered'
+        ) {
+          showMessage(
+            'E-mail já cadastrado',
+            'Este e-mail já está cadastrado. Faça login ou recupere sua senha.'
+          );
           return;
         }
         throw error;
@@ -82,8 +98,6 @@ export default function SignUpScreen({ navigation, route }) {
       setRegistrationSubmitted(true);
       const token = data.session?.access_token;
 
-      // Sem sessão, a resposta não comprova a criação de uma nova conta.
-      // O fluxo de login já cria o perfil ausente após a autenticação.
       if (!token) {
         showMessage(
           'Verifique seu e-mail',
@@ -92,7 +106,6 @@ export default function SignUpScreen({ navigation, route }) {
         return;
       }
 
-      // Os objetivos permanecem nos metadados do usuário, não na tabela profiles.
       if (data?.user) {
         const { error: profileError } = await supabase.from('profiles').insert({
           id: data.user.id,
@@ -102,7 +115,10 @@ export default function SignUpScreen({ navigation, route }) {
         });
         if (profileError) {
           if (profileError.code === '23505') {
-            showMessage('Perfil já existente', 'Já existe um perfil para este cadastro. Os dados existentes foram preservados. Faça login para acessar sua conta.');
+            showMessage(
+              'Perfil já existente',
+              'Já existe um perfil para este cadastro. Os dados existentes foram preservados. Faça login para acessar sua conta.'
+            );
             return;
           }
           showMessage(
@@ -112,7 +128,6 @@ export default function SignUpScreen({ navigation, route }) {
           return;
         }
 
-        // Se veio de um livro real da vitrine, salva na wishlist do novo usuário
         if (interestedBookId) {
           try {
             await supabase.from('wishlist').upsert({
@@ -128,13 +143,13 @@ export default function SignUpScreen({ navigation, route }) {
       if (token) {
         await AsyncStorage.setItem('@giralivro:token', token);
         showMessage('Conta Criada!', 'Seu cadastro foi realizado com sucesso!');
-        // O listener do App.js vai detectar o login e navegar automaticamente
       }
     } catch (error) {
       console.log('SignUp error:', error);
       showMessage(
         'Erro no Cadastro',
-        error.message || 'Não foi possível concluir o cadastro. Verifique sua conexão ou tente outro e-mail.'
+        error.message ||
+          'Não foi possível concluir o cadastro. Verifique sua conexão ou tente outro e-mail.'
       );
     } finally {
       if (!authAccepted) submissionLocked.current = false;
@@ -143,113 +158,102 @@ export default function SignUpScreen({ navigation, route }) {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Feather name="arrow-left" size={24} color="#333" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Criar Conta</Text>
-        <View style={{ width: 24 }} />
-      </View>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <AppHeader title="Criar Conta" onBack={() => navigation.goBack()} />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>CRIE UMA CONTA GRÁTIS</Text>
-        <Text style={styles.subtitle}>
-          Junte-se à comunidade GiraLivro para trocar, vender e doar livros perto de você.
-        </Text>
-
-        {/* Nome Completo */}
-        <Text style={styles.label}>Nome Completo</Text>
-        <View style={styles.inputContainer}>
-          <Feather name="user" size={20} color="#666" style={styles.inputIcon} />
-          <TextInput
-            style={styles.input}
-            placeholder="Ex: Camila Silva"
-            placeholderTextColor="#9E9E9E"
-            value={fullName}
-            onChangeText={setFullName}
-          />
-        </View>
-
-        {/* E-mail */}
-        <Text style={styles.label}>E-mail</Text>
-        <View style={styles.inputContainer}>
-          <Feather name="mail" size={20} color="#666" style={styles.inputIcon} />
-          <TextInput
-            style={styles.input}
-            placeholder="seu.email@exemplo.com"
-            placeholderTextColor="#9E9E9E"
-            keyboardType="email-address"
-            autoCapitalize="none"
-            value={email}
-            onChangeText={setEmail}
-          />
-        </View>
-
-        {/* Senha */}
-        <Text style={styles.label}>Senha (mínimo 6 caracteres)</Text>
-        <View style={styles.inputContainer}>
-          <Feather name="lock" size={20} color="#666" style={styles.inputIcon} />
-          <TextInput
-            style={styles.input}
-            placeholder="Escolha uma senha forte"
-            placeholderTextColor="#9E9E9E"
-            secureTextEntry
-            value={password}
-            onChangeText={setPassword}
-          />
-        </View>
-
-        {/* CEP / Localização */}
-        <Text style={styles.label}>CEP de Entrega / Troca</Text>
-        <View style={styles.inputContainer}>
-          <Feather name="map-pin" size={20} color="#666" style={styles.inputIcon} />
-          <TextInput
-            style={styles.input}
-            placeholder="51020-010"
-            placeholderTextColor="#9E9E9E"
-            keyboardType="numeric"
-            value={cep}
-            onChangeText={setCep}
-          />
-        </View>
-
-        {/* Banner de preferências salvas */}
-        {onboardingObjectives.length > 0 || onboardingGenres.length > 0 ? (
-          <View style={styles.preferencesBadge}>
-            <Feather name="check-circle" size={18} color="#43A047" style={{ marginRight: 8 }} />
-            <Text style={styles.preferencesText}>
-              {[
-                onboardingObjectives.length > 0 ? `Objetivos: ${onboardingObjectives.join(', ')}` : '',
-                onboardingGenres.length > 0 ? `Gêneros: ${onboardingGenres.join(', ')}` : '',
-              ].filter(Boolean).join(' • ')}
-            </Text>
-          </View>
-        ) : null}
-
-        {/* Botão Finalizar Cadastro */}
-        <TouchableOpacity
-          style={[styles.primaryButton, (loading || registrationSubmitted) && styles.buttonDisabled]}
-          onPress={handleSignUp}
-          disabled={loading || registrationSubmitted}
-          activeOpacity={0.8}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
-          {loading ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <Text style={styles.primaryButtonText}>Concluir Cadastro</Text>
-          )}
-        </TouchableOpacity>
+          <Text style={styles.title}>Crie sua conta grátis</Text>
+          <Text style={styles.subtitle}>
+            Junte-se à comunidade GiraLivro para trocar, vender e doar livros perto de você.
+          </Text>
 
-        {/* Link para Login */}
-        <View style={styles.footerLinkContainer}>
-          <Text style={styles.footerText}>Já tem uma conta? </Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Login')}>
-            <Text style={styles.footerLink}>Fazer Login</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-      {Platform.OS === 'web' && (
+          <PaperCard variant="default" padding={SPACING.lg}>
+            <AppInput
+              label="Nome Completo"
+              icon="person-outline"
+              placeholder="Ex: Camila Silva"
+              autoComplete="name"
+              value={fullName}
+              onChangeText={setFullName}
+            />
+
+            <AppInput
+              label="E-mail"
+              icon="mail-outline"
+              placeholder="seu.email@exemplo.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              value={email}
+              onChangeText={setEmail}
+            />
+
+            <AppInput
+              label="Senha (mínimo 6 caracteres)"
+              icon="lock-closed-outline"
+              placeholder="Escolha uma senha forte"
+              secureTextEntry
+              autoComplete="new-password"
+              value={password}
+              onChangeText={setPassword}
+            />
+
+            <AppInput
+              label="CEP de Entrega / Troca"
+              icon="location-outline"
+              placeholder="51020-010"
+              keyboardType="numeric"
+              value={cep}
+              onChangeText={setCep}
+              containerStyle={{ marginBottom: 12 }}
+            />
+
+            {onboardingObjectives.length > 0 || onboardingGenres.length > 0 ? (
+              <View style={styles.preferencesBadge}>
+                <AppIcon name="checkmark-circle-outline" size={18} color={COLORS.secondary} />
+                <Text style={styles.preferencesText}>
+                  {[
+                    onboardingObjectives.length > 0
+                      ? `Objetivos: ${onboardingObjectives.join(', ')}`
+                      : '',
+                    onboardingGenres.length > 0
+                      ? `Gêneros: ${onboardingGenres.join(', ')}`
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' • ')}
+                </Text>
+              </View>
+            ) : null}
+
+            <AppButton
+              title="Concluir Cadastro"
+              variant="secondary"
+              icon="checkmark-circle-outline"
+              onPress={handleSignUp}
+              loading={loading}
+              disabled={registrationSubmitted}
+            />
+          </PaperCard>
+
+          <View style={styles.footerLinkContainer}>
+            <Text style={styles.footerText}>Já tem uma conta? </Text>
+            <Pressable onPress={() => navigation.navigate('Login')} hitSlop={8}>
+              <Text style={styles.footerLink}>Fazer Login</Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      {Platform.OS === 'web' ? (
         <Modal
           visible={dialog !== null}
           transparent
@@ -257,33 +261,64 @@ export default function SignUpScreen({ navigation, route }) {
           onRequestClose={() => setDialog(null)}
         >
           <View style={styles.dialogOverlay}>
-            <View style={styles.dialogCard} accessibilityViewIsModal>
+            <PaperCard variant="elevated" padding={SPACING.lg} style={styles.dialogCard}>
               <Text style={styles.dialogTitle} accessibilityRole="header">
                 {dialog?.title}
               </Text>
               <ScrollView style={styles.dialogBody}>
                 <Text style={styles.dialogMessage}>{dialog?.message}</Text>
               </ScrollView>
-              <TouchableOpacity
-                style={styles.dialogButton}
+              <AppButton
+                title="OK"
+                size="md"
                 onPress={() => setDialog(null)}
-                accessibilityRole="button"
-                accessibilityLabel="OK, fechar mensagem"
-              >
-                <Text style={styles.dialogButtonText}>OK</Text>
-              </TouchableOpacity>
-            </View>
+                style={{ marginTop: 16 }}
+              />
+            </PaperCard>
           </View>
         </Modal>
-      )}
+      ) : null}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: COLORS.background },
+  content: { paddingHorizontal: SPACING.md, paddingBottom: 40, paddingTop: 8 },
+  title: { fontFamily: FONTS.display, fontSize: 24, color: COLORS.text, marginBottom: 6 },
+  subtitle: {
+    fontFamily: FONTS.regular,
+    fontSize: 14,
+    color: COLORS.subtitle,
+    lineHeight: 20,
+    marginBottom: 18,
+  },
+  preferencesBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.secondaryLight,
+    padding: 12,
+    borderRadius: RADII.sm,
+    marginBottom: 16,
+  },
+  preferencesText: {
+    fontFamily: FONTS.medium,
+    fontSize: 12,
+    color: COLORS.secondary,
+    flex: 1,
+    lineHeight: 18,
+  },
+  footerLinkContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 24,
+  },
+  footerText: { fontFamily: FONTS.regular, fontSize: 14, color: COLORS.subtitle },
+  footerLink: { fontFamily: FONTS.semibold, fontSize: 14, color: COLORS.primary },
   dialogOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    backgroundColor: COLORS.scrim,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
@@ -292,145 +327,18 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 360,
     maxHeight: '85%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 24,
   },
   dialogTitle: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 20,
-    color: '#333333',
-    marginBottom: 12,
+    fontFamily: FONTS.display,
+    fontSize: 19,
+    color: COLORS.text,
+    marginBottom: 10,
   },
-  dialogBody: {
-    flexGrow: 0,
-    flexShrink: 1,
-  },
+  dialogBody: { flexGrow: 0, flexShrink: 1 },
   dialogMessage: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    lineHeight: 22,
-    color: '#4F4F4F',
-  },
-  dialogButton: {
-    alignSelf: 'flex-end',
-    marginTop: 16,
-    minWidth: 64,
-    minHeight: 44,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  dialogButtonText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 16,
-    color: '#1E88E5',
-  },
-  container: {
-    flex: 1,
-    backgroundColor: '#F5F5F6',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingVertical: 16,
-  },
-  backButton: {
-    padding: 4,
-  },
-  headerTitle: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 18,
-    color: '#333333',
-  },
-  content: {
-    paddingHorizontal: 24,
-    paddingBottom: 40,
-    paddingTop: 12,
-  },
-  title: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 24,
-    color: '#1E88E5',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    color: '#4F4F4F',
-    lineHeight: 22,
-    marginBottom: 24,
-  },
-  label: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: FONTS.regular,
     fontSize: 14,
-    color: '#333333',
-    marginBottom: 8,
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    height: 52,
-    marginBottom: 16,
-  },
-  inputIcon: {
-    marginRight: 12,
-  },
-  input: {
-    flex: 1,
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    color: '#333333',
-  },
-  preferencesBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#E8F5E9',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 24,
-  },
-  preferencesText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 13,
-    color: '#2E7D32',
-    flex: 1,
-  },
-  primaryButton: {
-    backgroundColor: '#43A047', // Verde Sustentável para cadastro positivo
-    height: 54,
-    borderRadius: 27,
-    justifyContent: 'center',
-    alignItems: 'center',
-    elevation: 2,
-  },
-  buttonDisabled: {
-    backgroundColor: '#A5D6A7',
-  },
-  primaryButtonText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 16,
-    color: '#FFFFFF',
-  },
-  footerLinkContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginTop: 28,
-  },
-  footerText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 14,
-    color: '#666666',
-  },
-  footerLink: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 14,
-    color: '#1E88E5',
+    lineHeight: 21,
+    color: COLORS.subtitle,
   },
 });

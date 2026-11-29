@@ -1,205 +1,190 @@
-import React from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import React from 'react';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useFonts, Nunito_700Bold, Nunito_800ExtraBold } from '@expo-google-fonts/nunito';
-import { Inter_400Regular, Inter_600SemiBold } from '@expo-google-fonts/inter';
-import { MaterialCommunityIcons, Feather } from '@expo/vector-icons';
+import { COLORS, FONTS, RADII, SHADOWS, SPACING } from '../constants/theme';
+import { AppIcon, PaperCard, AppButton, BrandLogo, StatusBadge } from '../components/ui';
 
 export default function WelcomeScreen({ navigation }) {
-    let [fontsLoaded] = useFonts({
-        Nunito_700Bold,
-        Nunito_800ExtraBold,
-        Inter_400Regular,
-        Inter_600SemiBold,
-    });
+  return (
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <View style={styles.topSection}>
+        <BrandLogo size="lg" />
+      </View>
 
-    if (!fontsLoaded) {
-        return <View style={styles.loadingContainer} />;
-    }
-
-    return (
-        <SafeAreaView style={styles.container}>
-            <View style={styles.logoContainer}>
-                <MaterialCommunityIcons name="book-open-page-variant" size={48} color="#1E88E5" />
-                <Text style={styles.logoText}>
-                    <Text style={{ color: '#1E88E5' }}>Gira</Text>
-                    <Text style={{ color: '#43A047' }}>Livro</Text>
-                </Text>
+      <View style={styles.heroSection}>
+        {/* Bento Paper Cut visual card */}
+        <PaperCard variant="elevated" padding={SPACING.lg} radius={RADII.xl} style={styles.heroCard}>
+          <View style={styles.emblemStack}>
+            <View style={styles.emblemOuter}>
+              <View style={styles.emblemInner}>
+                <AppIcon name="book-outline" size={44} color={COLORS.primary} />
+              </View>
+              <View style={styles.emblemLeaf}>
+                <AppIcon name="leaf" size={16} color={COLORS.white} />
+              </View>
             </View>
+          </View>
 
-            <View style={styles.illustrationContainer}>
-                <View style={styles.circleOuter}>
-                    <View style={styles.circleInner}>
-                        <MaterialCommunityIcons name="book-open-outline" size={54} color="#1E88E5" />
-                    </View>
-                    <View style={styles.badge}>
-                        <MaterialCommunityIcons name="leaf" size={16} color="#FFFFFF" />
-                    </View>
-                </View>
-            </View>
+          <View style={styles.modalityRow}>
+            <StatusBadge label="Troca" tone="secondary" icon="repeat-outline" />
+            <StatusBadge label="Venda" tone="accent" icon="pricetag-outline" />
+            <StatusBadge label="Doação" tone="donation" icon="gift-outline" />
+          </View>
+        </PaperCard>
 
-            <View style={styles.contentContainer}>
-                <Text style={styles.headline}>Renove sua estante com zero esforço.</Text>
+        <Text style={styles.headline}>
+          Renove sua estante e faça novas histórias circularem.
+        </Text>
 
-                <View style={styles.infoCard}>
-                    <Feather name="users" size={20} color="#1E88E5" style={styles.cardIcon} />
-                    <Text style={styles.cardText}>
-                        Nossa plataforma conecta você a uma rede de leitores na sua região, organizando trocas, vendas e doações para circular novas histórias.
-                    </Text>
-                </View>
-            </View>
+        <PaperCard variant="tintBlue" padding={SPACING.md} style={styles.infoCard}>
+          <View style={styles.infoIconBox}>
+            <AppIcon name="people-outline" size={20} color={COLORS.primary} />
+          </View>
+          <Text style={styles.infoText}>
+            Conectamos leitores e famílias da sua região para trocar, vender com preço justo ou doar livros parados.
+          </Text>
+        </PaperCard>
+      </View>
 
-            <View style={styles.footerContainer}>
-                <TouchableOpacity style={styles.primaryButton} activeOpacity={0.8} onPress={() => navigation.navigate('ObjectiveScreen')}>
-                    <Text style={styles.buttonText}>Começar configuração rápida</Text>
-                    <Feather name="arrow-right" size={20} color="#FFFFFF" /> 
-                </TouchableOpacity>
+      <View style={styles.footerContainer}>
+        <AppButton
+          title="Começar configuração rápida"
+          iconRight="arrow-forward"
+          onPress={() => navigation.navigate('ObjectiveScreen')}
+        />
 
-                <View style={styles.loginLinkContainer}>
-                  <Text style={styles.loginText}>Já tem uma conta? </Text>
-                  <TouchableOpacity onPress={() => navigation.navigate('Login')}>
-                    <Text style={styles.loginLink}>Fazer Login</Text>
-                  </TouchableOpacity>
-                </View>
+        <View style={styles.loginLinkRow}>
+          <Text style={styles.loginText}>Já tem uma conta? </Text>
+          <Pressable
+            onPress={() => navigation.navigate('Login')}
+            hitSlop={8}
+            accessibilityRole="button"
+          >
+            <Text style={styles.loginLink}>Fazer Login</Text>
+          </Pressable>
+        </View>
 
-                <Text style={styles.footerText}>
-                    Economia circular. Sustentável e inteligente.
-                </Text>
-            </View>
-        </SafeAreaView>
-    );
+        <Text style={styles.footerCaption}>
+          Economia circular para leitura e educação.
+        </Text>
+      </View>
+    </SafeAreaView>
+  );
 }
 
 const styles = StyleSheet.create({
-  loadingContainer: {
-    flex: 1,
-    backgroundColor: '#F5F5F6',
-  },
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F6',
+    backgroundColor: COLORS.background,
     justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingTop: 40,
-    paddingBottom: 20,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.lg,
+    paddingBottom: SPACING.md,
   },
-  // Logo
-  logoContainer: {
+  topSection: {
     alignItems: 'center',
-    marginTop: 20,
   },
-  logoText: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 28,
-    marginTop: 4,
+  heroSection: {
+    gap: SPACING.md,
   },
-  // Ilustração Central
-  illustrationContainer: {
+  heroCard: {
     alignItems: 'center',
-    marginVertical: 30,
+    gap: SPACING.md,
   },
-  circleOuter: {
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    backgroundColor: '#E6EEF6',
+  emblemStack: {
+    alignItems: 'center',
     justifyContent: 'center',
+    paddingVertical: 8,
+  },
+  emblemOuter: {
+    width: 126,
+    height: 126,
+    borderRadius: 36,
+    backgroundColor: COLORS.primaryLight,
     alignItems: 'center',
+    justifyContent: 'center',
     position: 'relative',
   },
-  circleInner: {
-    width: 110,
-    height: 110,
-    borderRadius: 55,
-    backgroundColor: '#D1E3F3', 
-    justifyContent: 'center',
+  emblemInner: {
+    width: 86,
+    height: 86,
+    borderRadius: 26,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: '#C6DCFA',
     alignItems: 'center',
+    justifyContent: 'center',
+    ...SHADOWS.paper,
   },
-  badge: {
+  emblemLeaf: {
     position: 'absolute',
-    bottom: 15,
-    right: 15,
-    backgroundColor: '#43A047',
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
+    right: -4,
+    bottom: -4,
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    backgroundColor: COLORS.secondary,
     borderWidth: 3,
-    borderColor: '#F5F5F6',
-  },
-  // Conteúdo
-  contentContainer: {
+    borderColor: COLORS.surface,
     alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalityRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
   },
   headline: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 18,
-    color: '#333333',
-    marginBottom: 20,
+    fontFamily: FONTS.display,
+    fontSize: 25,
+    lineHeight: 31,
+    color: COLORS.text,
     textAlign: 'center',
+    letterSpacing: -0.3,
   },
   infoCard: {
     flexDirection: 'row',
-    backgroundColor: '#EEEEEE',
-    borderRadius: 12,
-    padding: 16,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
+    gap: 12,
   },
-  cardIcon: {
-    marginRight: 12,
+  infoIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: RADII.sm,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  cardText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 14,
-    color: '#4F4F4F',
+  infoText: {
     flex: 1,
-    lineHeight: 20,
-    textAlign: 'center', 
+    fontFamily: FONTS.regular,
+    fontSize: 13,
+    color: COLORS.text,
+    lineHeight: 19,
   },
-  // Footer e Botões
   footerContainer: {
-    width: '100%',
-    marginBottom: 10,
+    gap: 14,
   },
-  primaryButton: {
-    backgroundColor: '#1E88E5',
+  loginLinkRow: {
     flexDirection: 'row',
-    height: 56,
-    borderRadius: 28,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 16,
-    elevation: 4,
-    boxShadow: '0px 4px 8px rgba(30, 136, 229, 0.3)', // Sombra no Android (Material Design)
-  },
-  buttonText: {
-    fontFamily: 'Inter_600SemiBold',
-    color: '#FFFFFF',
-    fontSize: 16,
-    marginRight: 8,
-  },
-  footerText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 12,
-    color: '#828282',
-    textAlign: 'center',
-  },
-  loginLinkContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginBottom: 24,
   },
   loginText: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: FONTS.regular,
     fontSize: 14,
-    color: '#666666',
+    color: COLORS.subtitle,
   },
   loginLink: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: FONTS.semibold,
     fontSize: 14,
-    color: '#1E88E5',
+    color: COLORS.primary,
+  },
+  footerCaption: {
+    fontFamily: FONTS.medium,
+    fontSize: 12,
+    color: COLORS.muted,
+    textAlign: 'center',
   },
 });

@@ -3,27 +3,34 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   FlatList,
-  TextInput,
   Modal,
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../services/supabase';
-import { COLORS } from '../constants/theme';
+import { COLORS, FONTS, RADII, SHADOWS, SPACING } from '../constants/theme';
+import {
+  AppIcon,
+  PaperCard,
+  AppInput,
+  AppButton,
+  BottomTabBar,
+  EmptyState,
+} from '../components/ui';
 
 export default function WishlistScreen({ navigation }) {
+  const insets = useSafeAreaInsets();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
 
-  // Form states
   const [bookTitle, setBookTitle] = useState('');
   const [author, setAuthor] = useState('');
-  const [genre, setGenre] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -62,7 +69,6 @@ export default function WishlistScreen({ navigation }) {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('Usuário não autenticado.');
 
-      // 1. Verificar se o livro já existe em `books`
       let bookId = null;
       const { data: existingBook } = await supabase
         .from('books')
@@ -86,21 +92,16 @@ export default function WishlistScreen({ navigation }) {
         bookId = newBook.id;
       }
 
-      // 2. Inserir na tabela `wishlist`
-      const { error: wErr } = await supabase
-        .from('wishlist')
-        .upsert({
-          user_id: user.id,
-          book_id: bookId,
-        });
+      const { error: wErr } = await supabase.from('wishlist').upsert({
+        user_id: user.id,
+        book_id: bookId,
+      });
 
       if (wErr) throw wErr;
 
       setModalVisible(false);
       setBookTitle('');
       setAuthor('');
-      setGenre('');
-      setMaxPrice('');
       fetchWishlist();
     } catch (err) {
       console.log('Error adding to wishlist:', err);
@@ -129,292 +130,254 @@ export default function WishlistScreen({ navigation }) {
   const renderItem = ({ item }) => {
     const book = item.books || {};
     return (
-      <View style={styles.card}>
-        <View style={styles.cardHeader}>
+      <PaperCard variant="default" padding={14} style={styles.card}>
+        <View style={styles.cardRow}>
           <View style={styles.iconContainer}>
-            <Icon name="bookmark-outline" size={24} color={COLORS.primary} />
+            <AppIcon name="bookmark-outline" size={21} color={COLORS.primary} />
           </View>
           <View style={styles.cardInfo}>
-            <Text style={styles.itemTitle}>{book.title || 'Sem título'}</Text>
-            {book.author ? <Text style={styles.itemSubtitle}>{`Autor: ${book.author}`}</Text> : null}
-            <Text style={styles.priceTagFlex}>Desejado na comunidade</Text>
+            <Text style={styles.itemTitle} numberOfLines={2}>
+              {book.title || 'Sem título'}
+            </Text>
+            {book.author ? (
+              <Text style={styles.itemSubtitle} numberOfLines={1}>
+                {book.author}
+              </Text>
+            ) : null}
+            <Text style={styles.statusHint}>Aguardando exemplar na região</Text>
           </View>
-          <TouchableOpacity style={styles.deleteBtn} onPress={() => handleDeleteItem(item.book_id)}>
-            <Icon name="trash-can-outline" size={22} color={COLORS.danger} />
-          </TouchableOpacity>
+          <Pressable
+            style={({ pressed }) => [styles.deleteBtn, pressed && { opacity: 0.7 }]}
+            onPress={() => handleDeleteItem(item.book_id)}
+            accessibilityLabel={`Remover ${book.title || 'livro'} da wishlist`}
+          >
+            <AppIcon name="trash-outline" size={19} color={COLORS.danger} />
+          </Pressable>
         </View>
-      </View>
+      </PaperCard>
     );
   };
 
   return (
-    <View style={styles.container}>
-      {/* Header */}
+    <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Icon name="arrow-left" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Lista de Desejos (Wishlist)</Text>
-        <TouchableOpacity style={styles.addBtnHeader} onPress={() => setModalVisible(true)}>
-          <Icon name="plus" size={24} color={COLORS.primary} />
-        </TouchableOpacity>
+        <View>
+          <Text style={styles.headerTitle}>Wishlist</Text>
+          <Text style={styles.headerSub}>Livros que você está procurando</Text>
+        </View>
+
+        <Pressable
+          style={({ pressed }) => [styles.addBtnHeader, pressed && { opacity: 0.85 }]}
+          onPress={() => setModalVisible(true)}
+          accessibilityLabel="Adicionar livro desejado"
+        >
+          <AppIcon name="add" size={22} color={COLORS.white} />
+        </Pressable>
       </View>
 
-      {/* Intro Banner */}
-      <View style={styles.introBanner}>
-        <Icon name="lightbulb-outline" size={24} color={COLORS.primary} style={{ marginRight: 10 }} />
-        <Text style={styles.introText}>
-          Adicione os livros que você está procurando! Notificaremos você assim que alguém na sua região cadastrá-los.
-        </Text>
+      <View style={styles.bannerWrap}>
+        <PaperCard variant="tintBlue" padding={14} style={styles.introBanner}>
+          <View style={styles.bannerIconBox}>
+            <AppIcon name="notifications-outline" size={19} color={COLORS.primary} />
+          </View>
+          <Text style={styles.introText}>
+            Adicione títulos que você deseja encontrar. Avisaremos quando alguém na sua região anunciá-los.
+          </Text>
+        </PaperCard>
       </View>
 
-      {/* Main List */}
       {loading ? (
         <View style={styles.centered}>
           <ActivityIndicator size="large" color={COLORS.primary} />
         </View>
       ) : items.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <Icon name="bookmark-remove-outline" size={64} color="#BDBDBD" />
-          <Text style={styles.emptyTitle}>Sua wishlist está vazia</Text>
-          <Text style={styles.emptySubtitle}>Cadastre títulos que você deseja encontrar na região.</Text>
-          <TouchableOpacity style={styles.addMainBtn} onPress={() => setModalVisible(true)}>
-            <Text style={styles.addMainBtnText}>Adicionar Livro Desejado</Text>
-          </TouchableOpacity>
+        <View style={styles.emptyWrap}>
+          <EmptyState
+            icon="heart-outline"
+            title="Sua wishlist está vazia"
+            description="Cadastre títulos que você gostaria de trocar, comprar ou receber por doação."
+            actionLabel="Adicionar Livro Desejado"
+            onAction={() => setModalVisible(true)}
+          />
         </View>
       ) : (
         <FlatList
           data={items}
-          keyExtractor={item => item.book_id}
+          keyExtractor={(item) => item.book_id}
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
         />
       )}
 
-      {/* Modal para adicionar item */}
-      <Modal visible={modalVisible} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+      <BottomTabBar navigation={navigation} activeTab="Wishlist" />
+
+      {/* Modal Bottom Sheet: Novo Desejo */}
+      <Modal
+        visible={modalVisible}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <Pressable style={{ flex: 1 }} onPress={() => setModalVisible(false)} />
+          <View style={[styles.modalContent, { paddingBottom: Math.max(insets.bottom, 20) }]}>
+            <View style={styles.dragHandle} />
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Novo Desejo de Leitura</Text>
-              <TouchableOpacity onPress={() => setModalVisible(false)}>
-                <Icon name="close" size={24} color={COLORS.subtitle} />
-              </TouchableOpacity>
+              <Pressable
+                onPress={() => setModalVisible(false)}
+                hitSlop={10}
+                accessibilityLabel="Fechar modal"
+              >
+                <AppIcon name="close" size={22} color={COLORS.subtitle} />
+              </Pressable>
             </View>
 
-            <Text style={styles.label}>Título do Livro *</Text>
-            <TextInput
-              style={styles.input}
+            <AppInput
+              label="Título do Livro *"
               placeholder="Ex: O Senhor dos Anéis"
-              placeholderTextColor="#9E9E9E"
               value={bookTitle}
               onChangeText={setBookTitle}
             />
 
-            <Text style={styles.label}>Autor (Opcional)</Text>
-            <TextInput
-              style={styles.input}
+            <AppInput
+              label="Autor (Opcional)"
               placeholder="Ex: J.R.R. Tolkien"
-              placeholderTextColor="#9E9E9E"
               value={author}
               onChangeText={setAuthor}
             />
 
-            <TouchableOpacity
-              style={styles.saveBtn}
+            <AppButton
+              title="Salvar na Wishlist"
+              icon="heart-outline"
               onPress={handleAddItem}
-              disabled={submitting}
-            >
-              {submitting ? (
-                <ActivityIndicator color="#FFF" />
-              ) : (
-                <Text style={styles.saveBtnText}>Salvar na Wishlist</Text>
-              )}
-            </TouchableOpacity>
+              loading={submitting}
+            />
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background
-  },
+  container: { flex: 1, backgroundColor: COLORS.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 50,
-    paddingBottom: 16,
-    backgroundColor: COLORS.surface,
-    borderBottomWidth: 1,
-    borderColor: COLORS.border
-  },
-  backBtn: {
-    padding: 6
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.sm,
   },
   headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.text
+    fontFamily: FONTS.display,
+    fontSize: 24,
+    color: COLORS.text,
+    letterSpacing: -0.3,
+  },
+  headerSub: {
+    fontFamily: FONTS.regular,
+    fontSize: 13,
+    color: COLORS.subtitle,
+    marginTop: 2,
   },
   addBtnHeader: {
-    padding: 6
+    width: 44,
+    height: 44,
+    borderRadius: RADII.pill,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SHADOWS.paper,
+  },
+  bannerWrap: {
+    paddingHorizontal: SPACING.md,
+    marginBottom: SPACING.sm,
   },
   introBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.primaryLight,
-    margin: 16,
-    padding: 14,
-    borderRadius: 12,
-    borderColor: '#BBDEFB',
-    borderWidth: 1
+    gap: 12,
+  },
+  bannerIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: RADII.sm,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   introText: {
     flex: 1,
+    fontFamily: FONTS.regular,
     fontSize: 13,
-    color: '#0D47A1',
-    lineHeight: 18
+    color: COLORS.primary,
+    lineHeight: 19,
   },
-  centered: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center'
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 32
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.text,
-    marginTop: 16
-  },
-  emptySubtitle: {
-    fontSize: 14,
-    color: COLORS.subtitle,
-    textAlign: 'center',
-    marginTop: 8,
-    marginBottom: 24
-  },
-  addMainBtn: {
-    backgroundColor: COLORS.primary,
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    borderRadius: 12
-  },
-  addMainBtnText: {
-    color: '#FFF',
-    fontWeight: 'bold',
-    fontSize: 15
-  },
+  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  emptyWrap: { paddingHorizontal: SPACING.md, paddingTop: SPACING.md },
   listContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 24
+    paddingHorizontal: SPACING.md,
+    paddingBottom: 112,
+    gap: 10,
   },
-  card: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    elevation: 2
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start'
-  },
+  card: {},
+  cardRow: { flexDirection: 'row', alignItems: 'center' },
   iconContainer: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 44,
+    height: 44,
+    borderRadius: RADII.md,
     backgroundColor: COLORS.primaryLight,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12
+    marginRight: 12,
   },
-  cardInfo: {
-    flex: 1
-  },
-  itemTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: COLORS.text
-  },
-  itemSubtitle: {
-    fontSize: 13,
-    color: COLORS.subtitle,
-    marginTop: 2
-  },
-  priceTagFlex: {
-    fontSize: 12,
-    color: COLORS.subtitle,
-    fontStyle: 'italic',
-    marginTop: 6
-  },
+  cardInfo: { flex: 1, paddingRight: 8 },
+  itemTitle: { fontFamily: FONTS.title, fontSize: 15, color: COLORS.text },
+  itemSubtitle: { fontFamily: FONTS.regular, fontSize: 13, color: COLORS.subtitle, marginTop: 2 },
+  statusHint: { fontFamily: FONTS.medium, fontSize: 11, color: COLORS.primary, marginTop: 5 },
   deleteBtn: {
-    padding: 6
+    width: 40,
+    height: 40,
+    borderRadius: RADII.pill,
+    backgroundColor: COLORS.dangerLight,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'flex-end'
+    backgroundColor: COLORS.scrim,
+    justifyContent: 'flex-end',
   },
   modalContent: {
     backgroundColor: COLORS.surface,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-    maxHeight: '90%'
+    borderTopLeftRadius: RADII.xl,
+    borderTopRightRadius: RADII.xl,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: 12,
+  },
+  dragHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: COLORS.borderStrong,
+    alignSelf: 'center',
+    marginBottom: 14,
   },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16
+    marginBottom: 18,
   },
   modalTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.text
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: 'bold',
+    fontFamily: FONTS.display,
+    fontSize: 19,
     color: COLORS.text,
-    marginTop: 12,
-    marginBottom: 6
   },
-  input: {
-    backgroundColor: '#F5F5F6',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: COLORS.text
-  },
-  saveBtn: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginTop: 24,
-    marginBottom: 16
-  },
-  saveBtnText: {
-    color: '#FFF',
-    fontSize: 16,
-    fontWeight: 'bold'
-  }
 });

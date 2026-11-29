@@ -1,7 +1,17 @@
 import React, { useRef, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  ScrollView,
+  ActivityIndicator,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../services/supabase';
+import { COLORS, FONTS, RADII, SPACING } from '../constants/theme';
+import { AppIcon, PaperCard, AppInput, AppButton, BrandLogo } from '../components/ui';
 
 export default function ResetPasswordScreen({ status, onReturn }) {
   const [password, setPassword] = useState('');
@@ -32,16 +42,20 @@ export default function ResetPasswordScreen({ status, onReturn }) {
       }
       const { error } = await supabase.auth.updateUser({ password });
       if (error) {
-        setErrorMessage(error.code === 'same_password'
-          ? 'Escolha uma senha diferente da atual.'
-          : 'Não foi possível salvar a senha. Confira os requisitos ou solicite um novo link.');
+        setErrorMessage(
+          error.code === 'same_password'
+            ? 'Escolha uma senha diferente da atual.'
+            : 'Não foi possível salvar a senha. Confira os requisitos ou solicite um novo link.'
+        );
         return;
       }
       setPassword('');
       setConfirmation('');
       setCompleted(true);
     } catch {
-      setErrorMessage('Não foi possível salvar a senha. Verifique sua conexão e tente novamente.');
+      setErrorMessage(
+        'Não foi possível salvar a senha. Verifique sua conexão e tente novamente.'
+      );
     } finally {
       busy.current = false;
       setLoading(false);
@@ -66,56 +80,149 @@ export default function ResetPasswordScreen({ status, onReturn }) {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.card}>
-          <Text style={styles.title}>Redefinir senha</Text>
-          {status === 'checking' ? <ActivityIndicator color="#1E88E5" /> : (
-            <>
-              <Text style={styles.description}>
-                {completed ? 'Senha alterada com sucesso. Entre com sua nova senha.'
-                  : status === 'ready' ? 'Escolha uma nova senha para sua conta.'
-                    : 'Este link é inválido, expirou ou já foi utilizado. Solicite um novo link de recuperação.'}
-              </Text>
-              {!!errorMessage && <Text accessibilityRole="alert" style={styles.error}>{errorMessage}</Text>}
-              {status === 'ready' && !completed && (
-                <>
-                  <Text style={styles.label}>Nova senha</Text>
-                  <TextInput style={styles.input} value={password} onChangeText={setPassword}
-                    secureTextEntry autoCapitalize="none" autoComplete="new-password"
-                    editable={!loading} accessibilityLabel="Nova senha" placeholder="Mínimo de 6 caracteres" />
-                  <Text style={styles.label}>Confirmar nova senha</Text>
-                  <TextInput style={styles.input} value={confirmation} onChangeText={setConfirmation}
-                    secureTextEntry autoCapitalize="none" autoComplete="new-password"
-                    editable={!loading} accessibilityLabel="Confirmar nova senha" onSubmitEditing={handleSave} />
-                  <TouchableOpacity style={styles.button} onPress={handleSave} disabled={loading} accessibilityRole="button">
-                    {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.buttonText}>Salvar nova senha</Text>}
-                  </TouchableOpacity>
-                </>
-              )}
-              <TouchableOpacity style={styles.link} disabled={loading} accessibilityRole="button"
-                onPress={() => handleReturn(completed ? 'Login' : 'ForgotPassword')}>
-                <Text style={styles.linkText}>{completed ? 'Ir para o login' : 'Solicitar novo link'}</Text>
-              </TouchableOpacity>
-            </>
-          )}
-        </View>
-      </ScrollView>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.logoWrap}>
+            <BrandLogo size="md" />
+          </View>
+
+          <PaperCard variant="elevated" padding={SPACING.lg} style={styles.card}>
+            <View style={styles.iconCircle}>
+              <AppIcon
+                name={completed ? 'checkmark-circle-outline' : 'lock-closed-outline'}
+                size={28}
+                color={completed ? COLORS.secondary : COLORS.primary}
+              />
+            </View>
+
+            <Text style={styles.title}>Redefinir senha</Text>
+
+            {status === 'checking' ? (
+              <ActivityIndicator color={COLORS.primary} style={{ marginVertical: 20 }} />
+            ) : (
+              <>
+                <Text style={styles.description}>
+                  {completed
+                    ? 'Senha alterada com sucesso. Entre com sua nova senha.'
+                    : status === 'ready'
+                      ? 'Escolha uma nova senha para sua conta.'
+                      : 'Este link é inválido, expirou ou já foi utilizado. Solicite um novo link de recuperação.'}
+                </Text>
+
+                {errorMessage ? (
+                  <View style={styles.errorBox} accessibilityRole="alert">
+                    <AppIcon name="alert-circle-outline" size={18} color={COLORS.danger} />
+                    <Text style={styles.errorText}>{errorMessage}</Text>
+                  </View>
+                ) : null}
+
+                {status === 'ready' && !completed ? (
+                  <>
+                    <AppInput
+                      label="Nova senha"
+                      icon="lock-closed-outline"
+                      value={password}
+                      onChangeText={setPassword}
+                      secureTextEntry
+                      autoCapitalize="none"
+                      autoComplete="new-password"
+                      editable={!loading}
+                      placeholder="Mínimo de 6 caracteres"
+                    />
+                    <AppInput
+                      label="Confirmar nova senha"
+                      icon="lock-closed-outline"
+                      value={confirmation}
+                      onChangeText={setConfirmation}
+                      secureTextEntry
+                      autoCapitalize="none"
+                      autoComplete="new-password"
+                      editable={!loading}
+                      placeholder="Repita a nova senha"
+                      onSubmitEditing={handleSave}
+                    />
+                    <AppButton
+                      title="Salvar nova senha"
+                      onPress={handleSave}
+                      loading={loading}
+                    />
+                  </>
+                ) : null}
+
+                <AppButton
+                  title={completed ? 'Ir para o login' : 'Solicitar novo link'}
+                  variant={completed ? 'primary' : 'ghost'}
+                  disabled={loading}
+                  onPress={() => handleReturn(completed ? 'Login' : 'ForgotPassword')}
+                  style={{ marginTop: 12 }}
+                />
+              </>
+            )}
+          </PaperCard>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F5F5F6' },
-  content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
+  container: { flex: 1, backgroundColor: COLORS.background },
+  content: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: SPACING.lg,
+  },
+  logoWrap: { marginBottom: 20 },
   card: { width: '100%', maxWidth: 440 },
-  title: { fontFamily: 'Nunito_700Bold', fontSize: 24, color: '#1E88E5', marginBottom: 16 },
-  description: { fontFamily: 'Inter_400Regular', fontSize: 15, lineHeight: 22, color: '#4F4F4F', marginBottom: 24 },
-  label: { fontFamily: 'Inter_600SemiBold', fontSize: 14, color: '#333', marginBottom: 8 },
-  input: { backgroundColor: '#FFF', borderWidth: 1, borderColor: '#E0E0E0', borderRadius: 8, padding: 16, marginBottom: 20, fontSize: 16 },
-  error: { color: '#D32F2F', backgroundColor: '#FFEBEE', padding: 14, borderRadius: 8, marginBottom: 20 },
-  button: { backgroundColor: '#1E88E5', borderRadius: 27, minHeight: 54, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { color: '#FFF', fontFamily: 'Inter_600SemiBold', fontSize: 16 },
-  link: { minHeight: 48, marginTop: 16, alignItems: 'center', justifyContent: 'center' },
-  linkText: { color: '#1E88E5', fontFamily: 'Inter_600SemiBold', fontSize: 15 },
+  iconCircle: {
+    width: 58,
+    height: 58,
+    borderRadius: RADII.lg,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginBottom: 14,
+  },
+  title: {
+    fontFamily: FONTS.display,
+    fontSize: 22,
+    color: COLORS.text,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  description: {
+    fontFamily: FONTS.regular,
+    fontSize: 14,
+    lineHeight: 21,
+    color: COLORS.subtitle,
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    backgroundColor: COLORS.dangerLight,
+    borderWidth: 1,
+    borderColor: '#F5C2C2',
+    padding: 12,
+    borderRadius: RADII.sm,
+    marginBottom: 16,
+  },
+  errorText: {
+    flex: 1,
+    fontFamily: FONTS.medium,
+    fontSize: 13,
+    color: COLORS.danger,
+    lineHeight: 18,
+  },
 });

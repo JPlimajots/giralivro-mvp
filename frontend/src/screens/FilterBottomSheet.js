@@ -3,11 +3,13 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   Modal,
-  ScrollView
+  ScrollView,
 } from 'react-native';
-import { COLORS } from '../constants/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { COLORS, FONTS, RADII, SHADOWS, SPACING } from '../constants/theme';
+import { Chip, AppButton } from '../components/ui';
 
 const GENRES = [
   'Todos',
@@ -19,7 +21,7 @@ const GENRES = [
   'Biografia',
   'Acadêmico',
   'Infantil',
-  'Outros'
+  'Outros',
 ];
 
 const MODALITIES = ['Todas', 'TROCA', 'VENDA', 'DOAÇÃO'];
@@ -29,7 +31,7 @@ const DISTANCES = [
   { label: 'Até 5 km', value: 5 },
   { label: 'Até 10 km', value: 10 },
   { label: 'Até 25 km', value: 25 },
-  { label: 'Até 50 km', value: 50 }
+  { label: 'Até 50 km', value: 50 },
 ];
 
 export default function FilterBottomSheet({
@@ -38,8 +40,9 @@ export default function FilterBottomSheet({
   filters,
   currentFilters,
   onApply,
-  onApplyFilters
+  onApplyFilters,
 }) {
+  const insets = useSafeAreaInsets();
   const activeFilters = currentFilters || filters || {};
 
   const [selectedGenre, setSelectedGenre] = useState(activeFilters.genre || 'Todos');
@@ -64,7 +67,7 @@ export default function FilterBottomSheet({
     dispatchApply({
       genre: selectedGenre === 'Todos' ? null : selectedGenre,
       modality: selectedModality === 'Todas' ? null : selectedModality,
-      maxDistance: selectedDistance === 999 ? null : selectedDistance
+      maxDistance: selectedDistance === 999 ? null : selectedDistance,
     });
   };
 
@@ -78,98 +81,58 @@ export default function FilterBottomSheet({
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <TouchableOpacity style={styles.backdrop} onPress={onClose} activeOpacity={1} />
-        
-        <View style={styles.sheetContent}>
+        <Pressable style={styles.backdrop} onPress={onClose} />
+
+        <View style={[styles.sheetContent, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <View style={styles.dragHandle} />
 
-          {/* Header */}
           <View style={styles.header}>
             <Text style={styles.title}>Filtrar Busca</Text>
-            <TouchableOpacity onPress={handleReset}>
+            <Pressable onPress={handleReset} hitSlop={10}>
               <Text style={styles.resetText}>Limpar</Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
 
           <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
-            {/* Modalidade */}
             <Text style={styles.sectionTitle}>Modalidade de Aquisição</Text>
             <View style={styles.chipsContainer}>
-              {MODALITIES.map(modality => (
-                <TouchableOpacity
+              {MODALITIES.map((modality) => (
+                <Chip
                   key={modality}
-                  style={[
-                    styles.chip,
-                    selectedModality === modality && styles.activeChip
-                  ]}
+                  label={modality === 'Todas' ? 'Todas' : modality.charAt(0) + modality.slice(1).toLowerCase()}
+                  selected={selectedModality === modality}
                   onPress={() => setSelectedModality(modality)}
-                >
-                  <Text
-                    style={[
-                      styles.chipText,
-                      selectedModality === modality && styles.activeChipText
-                    ]}
-                  >
-                    {modality}
-                  </Text>
-                </TouchableOpacity>
+                />
               ))}
             </View>
 
-            {/* Distância Máxima */}
             <Text style={styles.sectionTitle}>Distância Máxima (GPS)</Text>
             <View style={styles.chipsContainer}>
-              {DISTANCES.map(d => (
-                <TouchableOpacity
+              {DISTANCES.map((d) => (
+                <Chip
                   key={d.label}
-                  style={[
-                    styles.chip,
-                    selectedDistance === d.value && styles.activeChip
-                  ]}
+                  label={d.label}
+                  selected={selectedDistance === d.value}
                   onPress={() => setSelectedDistance(d.value)}
-                >
-                  <Text
-                    style={[
-                      styles.chipText,
-                      selectedDistance === d.value && styles.activeChipText
-                    ]}
-                  >
-                    {d.label}
-                  </Text>
-                </TouchableOpacity>
+                />
               ))}
             </View>
 
-            {/* Gênero Literário */}
             <Text style={styles.sectionTitle}>Gênero Literário</Text>
             <View style={styles.chipsContainer}>
-              {GENRES.map(g => (
-                <TouchableOpacity
+              {GENRES.map((g) => (
+                <Chip
                   key={g}
-                  style={[
-                    styles.chip,
-                    selectedGenre === g && styles.activeChip
-                  ]}
+                  label={g}
+                  selected={selectedGenre === g}
                   onPress={() => setSelectedGenre(g)}
-                >
-                  <Text
-                    style={[
-                      styles.chipText,
-                      selectedGenre === g && styles.activeChipText
-                    ]}
-                  >
-                    {g}
-                  </Text>
-                </TouchableOpacity>
+                />
               ))}
             </View>
           </ScrollView>
 
-          {/* Botão Aplicar */}
           <View style={styles.footer}>
-            <TouchableOpacity style={styles.applyBtn} onPress={handleApply}>
-              <Text style={styles.applyBtnText}>Aplicar Filtros</Text>
-            </TouchableOpacity>
+            <AppButton title="Aplicar Filtros" onPress={handleApply} />
           </View>
         </View>
       </View>
@@ -180,101 +143,70 @@ export default function FilterBottomSheet({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'flex-end'
+    backgroundColor: COLORS.scrim,
+    justifyContent: 'flex-end',
   },
   backdrop: {
-    flex: 1
+    flex: 1,
   },
   sheetContent: {
     backgroundColor: COLORS.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: RADII.xl,
+    borderTopRightRadius: RADII.xl,
     paddingTop: 12,
-    maxHeight: '80%',
-    elevation: 8
+    maxHeight: '84%',
+    borderTopWidth: 1,
+    borderColor: COLORS.border,
+    ...SHADOWS.floatingBar,
   },
   dragHandle: {
     width: 40,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: '#CBD5E1',
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: COLORS.borderStrong,
     alignSelf: 'center',
-    marginBottom: 12
+    marginBottom: 14,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingBottom: 12,
+    paddingHorizontal: SPACING.lg,
+    paddingBottom: 14,
     borderBottomWidth: 1,
-    borderColor: COLORS.border
+    borderColor: COLORS.border,
   },
   title: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.text
+    fontFamily: FONTS.display,
+    fontSize: 19,
+    color: COLORS.text,
   },
   resetText: {
+    fontFamily: FONTS.semibold,
     fontSize: 14,
     color: COLORS.primary,
-    fontWeight: '600'
   },
   body: {
-    paddingHorizontal: 20,
-    paddingVertical: 16
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
   },
   sectionTitle: {
+    fontFamily: FONTS.title,
     fontSize: 15,
-    fontWeight: 'bold',
     color: COLORS.text,
-    marginTop: 12,
-    marginBottom: 10
+    marginTop: 10,
+    marginBottom: 10,
   },
   chipsContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    marginBottom: 12
-  },
-  chip: {
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    marginRight: 8,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: 'transparent'
-  },
-  activeChip: {
-    backgroundColor: COLORS.primaryLight,
-    borderColor: COLORS.primary
-  },
-  chipText: {
-    fontSize: 13,
-    color: COLORS.subtitle,
-    fontWeight: '500'
-  },
-  activeChipText: {
-    color: COLORS.primary,
-    fontWeight: 'bold'
+    gap: 8,
+    marginBottom: 14,
   },
   footer: {
-    padding: 20,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: 12,
     borderTopWidth: 1,
     borderColor: COLORS.border,
-    backgroundColor: COLORS.surface
   },
-  applyBtn: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center'
-  },
-  applyBtnText: {
-    color: '#FFF',
-    fontSize: 16,
-    fontWeight: 'bold'
-  }
 });

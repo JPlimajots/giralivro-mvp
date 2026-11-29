@@ -1,147 +1,165 @@
-import React, { useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, TextInput, Image } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Pressable,
+  ScrollView,
+  TextInput,
+  Image,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { COLORS, FONTS, RADII, SHADOWS, SPACING } from '../constants/theme';
+import { AppIcon, Chip, StatusBadge, AppButton } from '../components/ui';
 
-// Mock de dados simulando o retorno do bd
 const MOCK_BOOKS = [
   {
     id: '1',
     title: '1984',
     author: 'George Orwell',
     year: '1949',
+    category: 'Ficção',
     cover: 'https://covers.openlibrary.org/b/id/153253-M.jpg',
-    status: 'Disponível para troca'
+    status: 'TROCA',
   },
   {
     id: '2',
     title: 'Dom Casmurro',
     author: 'Machado de Assis',
     year: '1899',
+    category: 'Romance',
     cover: 'https://covers.openlibrary.org/b/id/10454955-M.jpg',
-    status: 'Disponível para troca'
+    status: 'TROCA',
   },
   {
     id: '3',
     title: 'O Hobbit',
     author: 'J.R.R. Tolkien',
     year: '1937',
+    category: 'Fantasia',
     cover: 'https://covers.openlibrary.org/b/id/8406786-M.jpg',
-    status: 'Disponível para venda'
-  }
+    status: 'VENDA',
+  },
 ];
 
 const CATEGORIES = ['Todos', 'Ficção', 'Romance', 'Fantasia'];
 
 export default function VisitorShowcaseScreen({ route, navigation }) {
-    const { selectedObjectives = [] } = route.params || {};
+  const { selectedObjectives = [] } = route.params || {};
 
-    const [searchQuery, setSearchQuery] = useState('');
-    const [selectedCategory, setSelectedCategory] = useState('Todos');
-    const [selectedBooks, setSelectedBooks] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('Todos');
+  const [selectedBooks, setSelectedBooks] = useState([]);
 
-    const toggleBook = (id) => {
-        if (selectedBooks.includes(id)) {
-            setSelectedBooks(selectedBooks.filter(bookId => bookId !== id));
-        } else {
-            setSelectedBooks([...selectedBooks, id]);
-        }
-    };
+  const toggleBook = (id) => {
+    if (selectedBooks.includes(id)) {
+      setSelectedBooks(selectedBooks.filter((bookId) => bookId !== id));
+    } else {
+      setSelectedBooks([...selectedBooks, id]);
+    }
+  };
 
-    const isButtonEnabled = selectedBooks.length > 0;
+  const visibleBooks = MOCK_BOOKS.filter((book) => {
+    const matchesCat =
+      selectedCategory === 'Todos' || book.category === selectedCategory;
+    const term = searchQuery.trim().toLowerCase();
+    const matchesSearch =
+      !term ||
+      book.title.toLowerCase().includes(term) ||
+      book.author.toLowerCase().includes(term);
+    return matchesCat && matchesSearch;
+  });
 
-    return (
-    <SafeAreaView style={styles.container}>
-      {/* Header com Voltar e Progresso */}
+  const isButtonEnabled = selectedBooks.length > 0;
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Feather name="arrow-left" size={24} color="#333" />
-        </TouchableOpacity>
-        
+        <Pressable
+          onPress={() => navigation.goBack()}
+          style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.8 }]}
+          accessibilityLabel="Voltar"
+        >
+          <AppIcon name="chevron-back" size={22} color={COLORS.text} />
+        </Pressable>
+
         <View style={styles.progressContainer}>
-          <View style={styles.progressInactiveDot} />
-          <View style={styles.progressActiveDash} />
-          <View style={styles.progressInactiveDot} />
+          <View style={styles.progressInactive} />
+          <View style={styles.progressActive} />
+          <View style={styles.progressInactive} />
         </View>
+        <View style={{ width: 44 }} />
       </View>
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.overline}>VITRINE DO VISITANTE</Text>
         <Text style={styles.title}>O que você quer ler agora?</Text>
         <Text style={styles.subtitle}>
-          Encontre sua próxima aventura. Busque pelo nome da obra, autor ou número do ISBN.
+          Selecione alguns livros de interesse para afinarmos sua vitrine inicial.
         </Text>
 
-        {/* Barra de Busca */}
         <View style={styles.searchContainer}>
-          <Feather name="search" size={20} color="#666" style={styles.searchIcon} />
+          <AppIcon name="search-outline" size={18} color={COLORS.muted} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Buscar pelo título, autor, ISBN..."
-            placeholderTextColor="#9E9E9E"
+            placeholder="Buscar título ou autor..."
+            placeholderTextColor={COLORS.muted}
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
         </View>
 
-        {/* Chips de Categoria sem no de espaço solto */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={styles.chipsContainer}
           contentContainerStyle={styles.chipsScrollContent}
+          style={{ marginBottom: 18 }}
         >
           {CATEGORIES.map((category) => (
-            <TouchableOpacity
+            <Chip
               key={category}
-              style={[styles.chip, selectedCategory === category && styles.chipSelected]}
+              label={category}
+              selected={selectedCategory === category}
               onPress={() => setSelectedCategory(category)}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.chipText, selectedCategory === category && styles.chipTextSelected]}>
-                {category}
-              </Text>
-            </TouchableOpacity>
+            />
           ))}
         </ScrollView>
 
-        {/* Lista de Livros */}
         <View style={styles.listContainer}>
-          {MOCK_BOOKS.map((book) => {
+          {visibleBooks.map((book) => {
             const isSelected = selectedBooks.includes(book.id);
-            const authorYearText = `${book.author} • ${book.year}`;
-
             return (
-              <View key={book.id} style={styles.bookCard}>
+              <Pressable
+                key={book.id}
+                style={({ pressed }) => [
+                  styles.bookCard,
+                  isSelected && styles.bookCardSelected,
+                  pressed && { opacity: 0.88 },
+                ]}
+                onPress={() => toggleBook(book.id)}
+              >
                 <Image source={{ uri: book.cover }} style={styles.bookCover} resizeMode="cover" />
-                
+
                 <View style={styles.bookInfo}>
                   <Text style={styles.bookTitle}>{book.title}</Text>
-                  <Text style={styles.bookAuthor}>{authorYearText}</Text>
-                  
-                  <View style={styles.statusBadge}>
-                    <Text style={styles.statusText}>{book.status}</Text>
-                  </View>
+                  <Text style={styles.bookAuthor}>
+                    {book.author} • {book.year}
+                  </Text>
+                  <StatusBadge modality={book.status} />
                 </View>
 
-                <TouchableOpacity
-                  style={[styles.actionButton, isSelected && styles.actionButtonSelected]}
-                  onPress={() => toggleBook(book.id)}
-                  activeOpacity={0.8}
-                >
-                  {isSelected ? (
-                    <MaterialCommunityIcons name="check" size={20} color="#FFF" />
-                  ) : (
-                    <MaterialCommunityIcons name="plus" size={20} color="#FFF" />
-                  )}
-                </TouchableOpacity>
-              </View>
+                <View style={[styles.actionBtn, isSelected && styles.actionBtnSelected]}>
+                  <AppIcon
+                    name={isSelected ? 'checkmark' : 'add'}
+                    size={20}
+                    color={COLORS.white}
+                  />
+                </View>
+              </Pressable>
             );
           })}
         </View>
       </ScrollView>
 
-      {/* Footer Fixo */}
       <View style={styles.footer}>
         <View style={styles.selectionInfo}>
           <Text style={styles.selectionText}>Interesses selecionados</Text>
@@ -152,254 +170,148 @@ export default function VisitorShowcaseScreen({ route, navigation }) {
           </View>
         </View>
 
-        <TouchableOpacity 
-          style={[styles.primaryButton, isButtonEnabled ? styles.buttonEnabled : styles.buttonDisabled]}
-          onPress={() => navigation.navigate('LocationInterest', { selectedObjectives, selectedBooks })}
-        >
-          <Text style={[styles.buttonText, isButtonEnabled ? styles.buttonTextEnabled : styles.buttonTextDisabled]}>
-            Continuar
-          </Text>
-        </TouchableOpacity>
+        <AppButton
+          title="Continuar"
+          iconRight="arrow-forward"
+          onPress={() =>
+            navigation.navigate('LocationInterest', {
+              selectedObjectives,
+              selectedBooks,
+            })
+          }
+        />
       </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F5F5F6',
-  },
+  container: { flex: 1, backgroundColor: COLORS.background },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingTop: 16,
-    paddingBottom: 16,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
   },
-  backButton: {
-    padding: 4,
-    marginLeft: -4,
-  },
-  progressContainer: {
-    flexDirection: 'row',
+  backBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: RADII.pill,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     alignItems: 'center',
+    justifyContent: 'center',
+    ...SHADOWS.paper,
   },
-  progressActiveDash: {
-    width: 24,
-    height: 4,
-    backgroundColor: '#1E88E5',
-    borderRadius: 2,
-    marginHorizontal: 4,
-  },
-  progressInactiveDot: {
-    width: 6,
-    height: 4,
-    backgroundColor: '#D6D6D6',
-    borderRadius: 2,
-    marginHorizontal: 2,
-  },
-  content: {
-    flex: 1,
-  },
-  overline: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 12,
-    color: '#828282',
-    letterSpacing: 1,
-    paddingHorizontal: 24,
-    marginBottom: 8,
-    textTransform: 'uppercase',
-  },
+  progressContainer: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  progressActive: { width: 26, height: 5, backgroundColor: COLORS.primary, borderRadius: 3 },
+  progressInactive: { width: 8, height: 5, backgroundColor: COLORS.borderStrong, borderRadius: 3 },
+  content: { flex: 1, paddingTop: 8 },
   title: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 20,
-    color: '#333333',
-    paddingHorizontal: 24,
-    marginBottom: 12,
+    fontFamily: FONTS.display,
+    fontSize: 24,
+    color: COLORS.text,
+    paddingHorizontal: SPACING.md,
+    marginBottom: 8,
   },
   subtitle: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: FONTS.regular,
     fontSize: 14,
-    color: '#4F4F4F',
+    color: COLORS.subtitle,
     lineHeight: 20,
-    paddingHorizontal: 24,
-    marginBottom: 24,
+    paddingHorizontal: SPACING.md,
+    marginBottom: 18,
   },
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    gap: 10,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 4,
-    marginHorizontal: 24,
-    paddingHorizontal: 12,
-    height: 48,
-    marginBottom: 16,
-  },
-  searchIcon: {
-    marginRight: 8,
+    borderColor: COLORS.border,
+    borderRadius: RADII.pill,
+    marginHorizontal: SPACING.md,
+    paddingHorizontal: 14,
+    height: 46,
+    marginBottom: 14,
+    ...SHADOWS.paper,
   },
   searchInput: {
     flex: 1,
-    fontFamily: 'Inter_400Regular',
+    fontFamily: FONTS.regular,
     fontSize: 14,
-    color: '#333',
-  },
-  chipsContainer: {
-    paddingHorizontal: 24,
-    marginBottom: 24,
+    color: COLORS.text,
   },
   chipsScrollContent: {
-    paddingRight: 24,
-  },
-  chip: {
-    backgroundColor: '#F5F5F6',
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 20,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    marginRight: 8,
-    minHeight: 38,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chipSelected: {
-    backgroundColor: '#005BB5',
-    borderColor: '#005BB5',
-  },
-  chipText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 14,
-    color: '#333333',
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
-  chipTextSelected: {
-    color: '#FFFFFF',
-    fontFamily: 'Inter_600SemiBold',
+    paddingHorizontal: SPACING.md,
+    gap: 8,
   },
   listContainer: {
-    paddingHorizontal: 24,
-    paddingBottom: 40,
+    paddingHorizontal: SPACING.md,
+    paddingBottom: 24,
+    gap: 10,
   },
   bookCard: {
     flexDirection: 'row',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 8,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADII.lg,
     padding: 12,
-    marginBottom: 12,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#EEEEEE',
+    borderColor: COLORS.border,
+    ...SHADOWS.paper,
+  },
+  bookCardSelected: {
+    borderColor: COLORS.secondary,
+    backgroundColor: COLORS.surfaceTintGreen,
   },
   bookCover: {
     width: 60,
-    height: 80,
-    borderRadius: 4,
-    backgroundColor: '#E0E0E0',
+    height: 84,
+    borderRadius: RADII.xs,
+    backgroundColor: COLORS.surfaceMuted,
   },
-  bookInfo: {
-    flex: 1,
-    marginLeft: 12,
-    justifyContent: 'center',
-  },
-  bookTitle: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 16,
-    color: '#333333',
-    marginBottom: 2,
-  },
-  bookAuthor: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 13,
-    color: '#666666',
-    marginBottom: 8,
-  },
-  statusBadge: {
-    backgroundColor: '#E8F5E9',
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: 12,
-    alignSelf: 'flex-start',
-  },
-  statusText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 11,
-    color: '#2E7D32',
-  },
-  actionButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#1E88E5',
+  bookInfo: { flex: 1, marginLeft: 12 },
+  bookTitle: { fontFamily: FONTS.title, fontSize: 15, color: COLORS.text, marginBottom: 2 },
+  bookAuthor: { fontFamily: FONTS.regular, fontSize: 12, color: COLORS.subtitle, marginBottom: 8 },
+  actionBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: RADII.pill,
+    backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    marginLeft: 12,
+    marginLeft: 10,
   },
-  actionButtonSelected: {
-    backgroundColor: '#43A047',
+  actionBtnSelected: {
+    backgroundColor: COLORS.secondary,
   },
   footer: {
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 24,
-    paddingVertical: 16,
+    backgroundColor: COLORS.surface,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
     borderTopWidth: 1,
-    borderTopColor: '#EEEEEE',
+    borderTopColor: COLORS.border,
+    gap: 12,
   },
   selectionInfo: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
   },
-  selectionText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 14,
-    color: '#333333',
-  },
+  selectionText: { fontFamily: FONTS.medium, fontSize: 13, color: COLORS.subtitle },
   counterBadge: {
-    backgroundColor: '#E0E0E0',
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    backgroundColor: COLORS.surfaceMuted,
+    minWidth: 26,
+    height: 26,
+    borderRadius: RADII.pill,
     justifyContent: 'center',
     alignItems: 'center',
+    paddingHorizontal: 8,
   },
-  counterBadgeActive: {
-    backgroundColor: '#1E88E5',
-  },
-  counterText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 12,
-    color: '#757575',
-  },
-  counterTextActive: {
-    color: '#FFFFFF',
-  },
-  primaryButton: {
-    height: 56,
-    borderRadius: 28,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  buttonEnabled: {
-    backgroundColor: '#1E88E5',
-  },
-  buttonDisabled: {
-    backgroundColor: '#E0E0E0',
-  },
-  buttonText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 16,
-  },
-  buttonTextEnabled: {
-    color: '#FFFFFF',
-  },
-  buttonTextDisabled: {
-    color: '#9E9E9E',
-  },
+  counterBadgeActive: { backgroundColor: COLORS.primary },
+  counterText: { fontFamily: FONTS.bold, fontSize: 12, color: COLORS.subtitle, fontVariant: ['tabular-nums'] },
+  counterTextActive: { color: COLORS.white },
 });

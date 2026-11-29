@@ -1,26 +1,47 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   ScrollView,
   Image,
   ActivityIndicator,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { supabase } from '../services/supabase';
 import { getAddressFromCep } from '../services/cep';
+import { COLORS, FONTS, RADII, SHADOWS, SPACING } from '../constants/theme';
+import {
+  AppIcon,
+  PaperCard,
+  Chip,
+  StatusBadge,
+  BottomTabBar,
+  EmptyState,
+} from '../components/ui';
+
+const QUICK_MODALITIES = [
+  { key: 'TODOS', label: 'Todos' },
+  { key: 'TROCA', label: 'Troca' },
+  { key: 'VENDA', label: 'Venda' },
+  { key: 'DOACAO', label: 'Doação' },
+];
+
+function formatFirstName(rawName) {
+  if (!rawName) return 'Leitor(a)';
+  const first = rawName.trim().split(' ')[0];
+  return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
+}
 
 export default function HomeScreen({ navigation }) {
-  const insets = useSafeAreaInsets();
   const [listings, setListings] = useState([]);
   const [recommendedListings, setRecommendedListings] = useState([]);
   const [userName, setUserName] = useState('');
   const [locationText, setLocationText] = useState('');
   const [loading, setLoading] = useState(true);
+  const [selectedModality, setSelectedModality] = useState('TODOS');
 
   const handleDislikeRecommendation = async (listingId) => {
     try {
@@ -30,7 +51,7 @@ export default function HomeScreen({ navigation }) {
         await supabase.from('interacoes_usuario').insert({
           user_id: user.id,
           listing_id: listingId,
-          tipo_interacao: 'DISLIKE'
+          tipo_interacao: 'DISLIKE',
         });
       }
     } catch (e) {
@@ -43,7 +64,6 @@ export default function HomeScreen({ navigation }) {
       setLoading(true);
     }
     try {
-      // Pegar dados do usuário logado
       const { data: { user } } = await supabase.auth.getUser();
       let favGenres = [];
 
@@ -57,13 +77,10 @@ export default function HomeScreen({ navigation }) {
         const name = profile?.full_name || user.user_metadata?.full_name || 'Leitor(a)';
         const zip = profile?.zip_code || user.user_metadata?.cep || user.user_metadata?.zip_code || '';
         favGenres = profile?.favorite_genres || [];
-        setUserName(name.split(' ')[0].toUpperCase());
+        setUserName(formatFirstName(name));
 
         if (zip) {
-          console.log('📍 CEP detectado do usuário:', zip);
-          // Define de imediato o fallback com o número do CEP para nunca ficar em branco
           setLocationText(`CEP ${zip}`);
-          
           try {
             const addr = await getAddressFromCep(zip);
             if (addr?.formatted) {
@@ -77,10 +94,9 @@ export default function HomeScreen({ navigation }) {
         }
       }
 
-      // Buscar anúncios ativos com dados dos livros
       const { data: listingsData, error } = await supabase
         .from('listings')
-        .select('*, books(id, title, author, cover_image_url, genre, isbn)')
+        .select('*, books(id, title, author, cover_image_url, genre, isbn, amazon_price, amazon_url)')
         .eq('status', 'ATIVO')
         .order('created_at', { ascending: false })
         .limit(20);
@@ -89,17 +105,18 @@ export default function HomeScreen({ navigation }) {
       const allActive = listingsData || [];
       setListings(allActive);
 
-      // Calcular recomendações personalizadas com justificativa (US-10)
       if (user && allActive.length > 0) {
-        const normalizedFavs = favGenres.map(g => g.toLowerCase());
+        const normalizedFavs = favGenres.map((g) => g.toLowerCase());
         const recs = allActive
-          .filter(item => item.user_id !== user.id)
-          .map(item => {
+          .filter((item) => item.user_id !== user.id)
+          .map((item) => {
             const g = (item.genre || item.books?.genre || '').toLowerCase();
-            const matched = normalizedFavs.find(f => g.includes(f) || f.includes(g));
+            const matched = normalizedFavs.find((f) => g.includes(f) || f.includes(g));
             return {
               ...item,
-              reason: matched ? `Porque você curte ${matched.charAt(0).toUpperCase() + matched.slice(1)}` : 'Popular perto de você'
+              reason: matched
+                ? `Porque você curte ${matched.charAt(0).toUpperCase() + matched.slice(1)}`
+                : 'Perto de você',
             };
           })
           .slice(0, 10);
@@ -119,207 +136,290 @@ export default function HomeScreen({ navigation }) {
     }, [])
   );
 
+  const filteredListings = useMemo(() => {
+    if (selectedModality === 'TODOS') return listings;
+    return listings.filter((item) => {
+      const type = String(item.transaction_type || '').toUpperCase();
+      if (selectedModality === 'DOACAO') return type.includes('DOA');
+      return type.includes(selectedModality);
+    });
+  }, [listings, selectedModality]);
+
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Header Logado */}
-      <View style={styles.header}>
-        <View style={styles.headerUser}>
-          <Text style={styles.greetingEyebrow}>OLÁ, {userName || 'LEITOR(A)'}!</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Profile')}>
-            {locationText ? (
-              <Text style={styles.locationSub}>📍 Buscando perto de {locationText}</Text>
-            ) : (
-              <Text style={[styles.locationSub, { color: '#828282', fontStyle: 'italic' }]}>
-                📍 CEP não cadastrado — toque para adicionar
-              </Text>
-            )}
-          </TouchableOpacity>
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header Bento Paper Card (full-width, limpo) */}
+        <PaperCard variant="default" padding={SPACING.md} radius={RADII.lg} style={styles.heroCard}>
+          <Pressable
+            onPress={() => navigation.navigate('Profile')}
+            accessibilityRole="button"
+            accessibilityLabel="Alterar localização no perfil"
+            style={styles.locationPill}
+          >
+            <AppIcon name="location-outline" size={14} color={COLORS.primary} />
+            <Text style={styles.locationText} numberOfLines={1}>
+              {locationText || 'Adicionar CEP'}
+            </Text>
+            <AppIcon name="chevron-forward" size={13} color={COLORS.primary} />
+          </Pressable>
+
+          <Text style={styles.greetingTitle}>
+            Olá, {userName || 'Leitor(a)'}!
+          </Text>
+        </PaperCard>
+
+        {/* Barra de Busca + Botão de Filtro (Paper Cut Soft UI) */}
+        <View style={styles.searchRow}>
+          <Pressable
+            onPress={() => navigation.navigate('Search')}
+            accessibilityRole="button"
+            accessibilityLabel="Buscar título, autor ou gênero"
+            style={({ pressed }) => [styles.searchBar, pressed && styles.pressedSoft]}
+          >
+            <AppIcon name="search-outline" size={19} color={COLORS.muted} />
+            <Text style={styles.searchPlaceholder} numberOfLines={1}>
+              Buscar título, autor ou ISBN...
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => navigation.navigate('Search', { openFilters: true })}
+            accessibilityRole="button"
+            accessibilityLabel="Abrir filtros de busca"
+            style={({ pressed }) => [styles.filterIconBtn, pressed && styles.pressedSoft]}
+          >
+            <AppIcon name="options-outline" size={20} color={COLORS.primary} />
+          </Pressable>
         </View>
 
-        <View style={styles.headerIconsRow}>
-          <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.navigate('Search')} accessibilityLabel="Buscar livros">
-            <Feather name="search" size={22} color="#333" />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.navigate('Profile')} accessibilityLabel="Meu perfil">
-            <Feather name="user" size={22} color="#333" />
-          </TouchableOpacity>
-        </View>
-      </View>
+        {/* Chips rápidos de modalidade */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsRow}
+        >
+          {QUICK_MODALITIES.map((mod) => (
+            <Chip
+              key={mod.key}
+              label={mod.label}
+              selected={selectedModality === mod.key}
+              onPress={() => setSelectedModality(mod.key)}
+            />
+          ))}
+        </ScrollView>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {loading ? (
-          <ActivityIndicator size="large" color="#1E88E5" style={{ marginVertical: 32 }} />
-        ) : listings.length === 0 ? (
-          <View style={{ alignItems: 'center', paddingVertical: 60 }}>
-            <MaterialCommunityIcons name="book-open-page-variant-outline" size={64} color="#BDBDBD" />
-            <Text style={{ fontFamily: 'Nunito_700Bold', fontSize: 18, color: '#666', marginTop: 16 }}>
-              Nenhum livro disponível ainda
-            </Text>
-            <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 14, color: '#9E9E9E', marginTop: 8, textAlign: 'center', paddingHorizontal: 40 }}>
-              Seja o primeiro a cadastrar um livro e iniciar a comunidade GiraLivro na sua região!
-            </Text>
-            <TouchableOpacity
-              style={{ backgroundColor: '#1E88E5', paddingHorizontal: 24, paddingVertical: 12, borderRadius: 24, marginTop: 20 }}
-              onPress={() => navigation.navigate('AddBookPhoto')}
-            >
-              <Text style={{ fontFamily: 'Inter_600SemiBold', color: '#FFF', fontSize: 15 }}>Cadastrar Meu Primeiro Livro</Text>
-            </TouchableOpacity>
+          <View style={styles.loaderBox}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
           </View>
+        ) : listings.length === 0 ? (
+          <EmptyState
+            icon="book-outline"
+            title="Nenhum livro disponível ainda"
+            description="Seja o primeiro a cadastrar um livro e iniciar a comunidade GiraLivro na sua região."
+            actionLabel="Cadastrar meu primeiro livro"
+            onAction={() => navigation.navigate('AddBookPhoto')}
+            style={{ marginTop: SPACING.md }}
+          />
         ) : (
           <>
-            {/* Seção Recomendados para Você com IA (US-10) */}
-            {recommendedListings.length > 0 && (
-              <View style={{ marginBottom: 20 }}>
+            {/* Seção Recomendados para Você (US-10) */}
+            {recommendedListings.length > 0 ? (
+              <View style={styles.sectionBlock}>
                 <View style={styles.sectionHeader}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <MaterialCommunityIcons name="creation" size={18} color="#1E88E5" />
-                    <Text style={styles.sectionTitle}>Recomendados para você</Text>
-                  </View>
+                  <Text style={styles.sectionTitle}>Recomendado hoje</Text>
+                  <Text style={styles.sectionHint}>Para o seu perfil</Text>
                 </View>
 
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.carouselRow}>
-                  {recommendedListings.map((listing) => (
-                    <TouchableOpacity
-                      key={`rec-${listing.id}`}
-                      style={[styles.carouselCard, { borderColor: '#BBDEFB', borderWidth: 1 }]}
-                      activeOpacity={0.85}
-                      onPress={() => navigation.navigate('BookDetails', { book: { ...listing.books, ...listing } })}
-                    >
-                      <View style={{ position: 'relative' }}>
-                        {listing.books?.cover_image_url ? (
-                          <Image source={{ uri: listing.books.cover_image_url.split(',')[0] }} style={styles.cardCover} resizeMode="cover" />
-                        ) : (
-                          <View style={[styles.cardCover, { backgroundColor: '#E3F2FD', justifyContent: 'center', alignItems: 'center' }]}>
-                            <Feather name="book" size={32} color="#1E88E5" />
-                          </View>
-                        )}
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.recScrollContent}
+                >
+                  {recommendedListings.map((listing) => {
+                    const coverUrl = listing.books?.cover_image_url
+                      ? listing.books.cover_image_url.split(',')[0]
+                      : null;
 
-                        {/* Botão X de dislike no canto superior da capa */}
-                        <TouchableOpacity
-                          style={styles.dislikeBadgeBtn}
+                    return (
+                      <Pressable
+                        key={`rec-${listing.id}`}
+                        onPress={() =>
+                          navigation.navigate('BookDetails', {
+                            book: { ...listing.books, ...listing },
+                          })
+                        }
+                        style={({ pressed }) => [
+                          styles.recCard,
+                          pressed && styles.pressedSoft,
+                        ]}
+                      >
+                        <View style={styles.recCoverFrame}>
+                          {coverUrl ? (
+                            <Image
+                              source={{ uri: coverUrl }}
+                              style={styles.recCover}
+                              resizeMode="cover"
+                            />
+                          ) : (
+                            <View style={styles.coverPlaceholder}>
+                              <AppIcon name="book-outline" size={26} color={COLORS.primary} />
+                            </View>
+                          )}
+                        </View>
+
+                        <View style={styles.recInfo}>
+                          <StatusBadge
+                            label={listing.reason}
+                            tone="secondary"
+                            style={{ marginBottom: 6 }}
+                          />
+                          <Text style={styles.recTitle} numberOfLines={2}>
+                            {listing.books?.title || 'Sem título'}
+                          </Text>
+                          <Text style={styles.recAuthor} numberOfLines={1}>
+                            {listing.books?.author || 'Autor não informado'}
+                          </Text>
+                          <View style={styles.recActionRow}>
+                            <Text style={styles.recActionText}>Ver exemplar</Text>
+                            <AppIcon name="arrow-forward" size={14} color={COLORS.primary} />
+                          </View>
+                        </View>
+
+                        <Pressable
                           onPress={(e) => {
                             e.stopPropagation?.();
                             handleDislikeRecommendation(listing.id);
                           }}
-                          accessibilityLabel="Não tenho interesse neste livro"
+                          hitSlop={10}
                           accessibilityRole="button"
+                          accessibilityLabel="Não tenho interesse neste livro"
+                          style={({ pressed }) => [
+                            styles.dismissBtn,
+                            pressed && { opacity: 0.7 },
+                          ]}
                         >
-                          <Feather name="x" size={14} color="#666" />
-                        </TouchableOpacity>
-                      </View>
-
-                      {/* Motivo da Recomendação sem cortar */}
-                      <View style={styles.recommendationBadge}>
-                        <Text style={styles.recommendationBadgeText}>
-                          {listing.reason}
-                        </Text>
-                      </View>
-
-                      <Text style={styles.cardTitle} numberOfLines={1}>{listing.books?.title || 'Sem título'}</Text>
-                      <Text style={styles.cardAuthor} numberOfLines={1}>{listing.books?.author || ''}</Text>
-                    </TouchableOpacity>
-                  ))}
+                          <AppIcon name="close" size={15} color={COLORS.subtitle} />
+                        </Pressable>
+                      </Pressable>
+                    );
+                  })}
                 </ScrollView>
               </View>
-            )}
+            ) : null}
 
-            {/* Livros Disponíveis */}
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Livros disponíveis</Text>
-              <TouchableOpacity onPress={() => navigation.navigate('Search')}>
-                <Text style={styles.seeAllText}>Ver todos</Text>
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.carouselRow}>
-              {listings.map((listing) => (
-                <TouchableOpacity
-                  key={listing.id}
-                  style={styles.carouselCard}
-                  activeOpacity={0.85}
-                  onPress={() => navigation.navigate('BookDetails', { book: { ...listing.books, ...listing } })}
+            {/* Explore a estante — Bento Grid 2 colunas */}
+            <View style={styles.sectionBlock}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>Explore a estante</Text>
+                <Pressable
+                  onPress={() => navigation.navigate('Search')}
+                  hitSlop={8}
+                  accessibilityRole="button"
                 >
-                  {listing.books?.cover_image_url ? (
-                    <Image source={{ uri: listing.books?.cover_image_url ? listing.books.cover_image_url.split(',')[0] : '' }} style={styles.cardCover} resizeMode="cover" />
-                  ) : (
-                    <View style={[styles.cardCover, { backgroundColor: '#E3F2FD', justifyContent: 'center', alignItems: 'center' }]}>
-                      <Feather name="book" size={32} color="#1E88E5" />
-                    </View>
-                  )}
-                  <View style={[
-                    styles.cardBadges, 
-                    listing.transaction_type === 'DOACAO' || listing.transaction_type === 'DOAÇÃO' 
-                      ? styles.badgeGreen 
-                      : listing.transaction_type === 'VENDA' 
-                        ? styles.badgeOrange 
-                        : styles.badgeBlue
-                  ]}>
-                    <Text style={[
-                      styles.cardModality,
-                      listing.transaction_type === 'DOACAO' || listing.transaction_type === 'DOAÇÃO' 
-                        ? styles.badgeGreenText 
-                        : listing.transaction_type === 'VENDA' 
-                          ? styles.badgeOrangeText 
-                          : styles.badgeBlueText
-                    ]}>
-                      {listing.transaction_type === 'DOACAO' ? 'DOAÇÃO' : listing.transaction_type || 'DISPONÍVEL'}
-                    </Text>
-                  </View>
-                  <Text style={styles.cardTitle} numberOfLines={1}>{listing.books?.title || 'Sem título'}</Text>
-                  <Text style={styles.cardAuthor} numberOfLines={1}>{listing.books?.author || ''}</Text>
-                  
-                  {/* Preços e Comparativo com Amazon no Card */}
-                  <View style={{ marginTop: 4 }}>
-                    {listing.books?.amazon_price && listing.price && Number(listing.books.amazon_price) > Number(listing.price) ? (
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                        <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 11, color: '#9E9E9E', textDecorationLine: 'line-through' }}>
-                          R$ {Number(listing.books.amazon_price).toFixed(0)}
-                        </Text>
-                        <Text style={{ fontFamily: 'Inter_700Bold', fontSize: 10, color: '#2E7D32' }}>
-                          {Math.round(((Number(listing.books.amazon_price) - Number(listing.price)) / Number(listing.books.amazon_price)) * 100)}% OFF
-                        </Text>
-                      </View>
-                    ) : null}
+                  <Text style={styles.seeAllText}>Ver todos</Text>
+                </Pressable>
+              </View>
 
-                    {listing.price ? (
-                      <Text style={{ fontFamily: 'Inter_700Bold', fontSize: 14, color: '#1B5E20' }}>
-                        R$ {Number(listing.price).toFixed(2).replace('.', ',')}
-                      </Text>
-                    ) : null}
-                  </View>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
+              {filteredListings.length === 0 ? (
+                <PaperCard variant="muted" padding={SPACING.lg} style={{ alignItems: 'center' }}>
+                  <Text style={styles.filterEmptyText}>
+                    Nenhum livro encontrado nessa modalidade no momento.
+                  </Text>
+                </PaperCard>
+              ) : (
+                <View style={styles.bentoGrid}>
+                  {filteredListings.map((listing) => {
+                    const coverUrl = listing.books?.cover_image_url
+                      ? listing.books.cover_image_url.split(',')[0]
+                      : null;
+                    const hasDiscount =
+                      listing.books?.amazon_price &&
+                      listing.price &&
+                      Number(listing.books.amazon_price) > Number(listing.price);
+                    const discountPct = hasDiscount
+                      ? Math.round(
+                        ((Number(listing.books.amazon_price) - Number(listing.price)) /
+                          Number(listing.books.amazon_price)) *
+                        100
+                      )
+                      : 0;
+
+                    return (
+                      <Pressable
+                        key={listing.id}
+                        onPress={() =>
+                          navigation.navigate('BookDetails', {
+                            book: { ...listing.books, ...listing },
+                          })
+                        }
+                        style={({ pressed }) => [
+                          styles.gridCard,
+                          pressed && styles.pressedSoft,
+                        ]}
+                      >
+                        <View style={styles.gridCoverWrap}>
+                          {coverUrl ? (
+                            <Image
+                              source={{ uri: coverUrl }}
+                              style={styles.gridCover}
+                              resizeMode="cover"
+                            />
+                          ) : (
+                            <View style={styles.coverPlaceholder}>
+                              <AppIcon name="book-outline" size={30} color={COLORS.primary} />
+                            </View>
+                          )}
+                          <View style={styles.floatingBadge}>
+                            <StatusBadge modality={listing.transaction_type} />
+                          </View>
+                        </View>
+
+                        <View style={styles.gridBody}>
+                          <Text style={styles.gridTitle} numberOfLines={2}>
+                            {listing.books?.title || 'Sem título'}
+                          </Text>
+                          <Text style={styles.gridAuthor} numberOfLines={1}>
+                            {listing.books?.author || 'Autor não informado'}
+                          </Text>
+
+                          <View style={styles.priceFooter}>
+                            {hasDiscount ? (
+                              <View style={styles.discountRow}>
+                                <Text style={styles.oldPrice}>
+                                  R$ {Number(listing.books.amazon_price).toFixed(0)}
+                                </Text>
+                                <Text style={styles.discountBadgeText}>-{discountPct}%</Text>
+                              </View>
+                            ) : null}
+
+                            {listing.price && Number(listing.price) > 0 ? (
+                              <Text style={styles.priceText}>
+                                R$ {Number(listing.price).toFixed(2).replace('.', ',')}
+                              </Text>
+                            ) : (
+                              <Text style={styles.modalityHintText} numberOfLines={1}>
+                                {String(listing.transaction_type || '').toUpperCase().includes('DOA')
+                                  ? 'Gratuito'
+                                  : 'Combinar troca'}
+                              </Text>
+                            )}
+                          </View>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
+            </View>
           </>
         )}
       </ScrollView>
 
-      {/* Bottom Bar de Navegação com aba de Mensagens e altura adaptável */}
-      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 12), height: 72 + Math.max(insets.bottom, 12) }]}>
-        <TouchableOpacity style={styles.bottomTabActive} accessibilityLabel="Início">
-          <Feather name="home" size={20} color="#1E88E5" />
-          <Text style={styles.bottomTabActiveText}>Início</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.bottomTab} onPress={() => navigation.navigate('ChatList')} accessibilityLabel="Mensagens">
-          <Feather name="message-square" size={20} color="#9E9E9E" />
-          <Text style={styles.bottomTabText}>Mensagens</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.bottomTabFab} onPress={() => navigation.navigate('AddBookPhoto')} accessibilityLabel="Cadastrar Livro">
-          <Feather name="plus" size={24} color="#FFF" />
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.bottomTab} onPress={() => navigation.navigate('Wishlist')} accessibilityLabel="Wishlist">
-          <Feather name="heart" size={20} color="#9E9E9E" />
-          <Text style={styles.bottomTabText}>Wishlist</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.bottomTab} onPress={() => navigation.navigate('Profile')} accessibilityLabel="Perfil">
-          <Feather name="user" size={20} color="#9E9E9E" />
-          <Text style={styles.bottomTabText}>Perfil</Text>
-        </TouchableOpacity>
-      </View>
+      <BottomTabBar navigation={navigation} activeTab="HomeLogado" />
     </SafeAreaView>
   );
 }
@@ -327,199 +427,272 @@ export default function HomeScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F6',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E0E0E0',
-  },
-  greetingEyebrow: {
-    fontFamily: 'Nunito_800ExtraBold',
-    fontSize: 20,
-    color: '#212121',
-    letterSpacing: -0.3,
-  },
-  locationSub: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: 12,
-    color: '#757575',
-    marginTop: 2,
-  },
-  headerIconsRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  iconBtn: {
-    padding: 6,
+    backgroundColor: COLORS.background,
   },
   scrollContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 90,
-    paddingTop: 16,
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.sm,
+    paddingBottom: 112,
+  },
+  heroCard: {
+    marginBottom: SPACING.sm,
+  },
+  locationPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 5,
+    backgroundColor: COLORS.primaryLight,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADII.pill,
+    marginBottom: 8,
+  },
+  locationText: {
+    fontFamily: FONTS.semibold,
+    fontSize: 12,
+    color: COLORS.primary,
+    maxWidth: 230,
+  },
+  greetingTitle: {
+    fontFamily: FONTS.display,
+    fontSize: 24,
+    lineHeight: 30,
+    color: COLORS.text,
+    letterSpacing: -0.3,
+  },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+    marginBottom: SPACING.sm,
+  },
+  searchBar: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    height: 48,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADII.pill,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 16,
+    ...SHADOWS.paper,
+  },
+  searchPlaceholder: {
+    flex: 1,
+    fontFamily: FONTS.regular,
+    fontSize: 14,
+    color: COLORS.muted,
+  },
+  filterIconBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: RADII.md,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SHADOWS.paper,
+  },
+  chipsRow: {
+    gap: SPACING.xs,
+    paddingVertical: 4,
+    marginBottom: SPACING.md,
+  },
+  loaderBox: {
+    paddingVertical: 56,
+    alignItems: 'center',
+  },
+  sectionBlock: {
+    marginBottom: SPACING.lg,
   },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 16,
-    marginBottom: 12,
+    alignItems: 'baseline',
+    marginBottom: SPACING.sm,
   },
   sectionTitle: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 18,
-    color: '#333',
+    fontFamily: FONTS.display,
+    fontSize: 19,
+    color: COLORS.text,
+    letterSpacing: -0.2,
+  },
+  sectionHint: {
+    fontFamily: FONTS.medium,
+    fontSize: 12,
+    color: COLORS.primary,
   },
   seeAllText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 14,
-    color: '#1E88E5',
+    fontFamily: FONTS.semibold,
+    fontSize: 13,
+    color: COLORS.primary,
   },
-  carouselRow: {
+  recScrollContent: {
+    gap: SPACING.sm,
+    paddingRight: SPACING.xs,
+  },
+  recCard: {
+    width: 308,
     flexDirection: 'row',
-    marginBottom: 12,
-  },
-  carouselCard: {
-    width: 160,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 10,
-    marginRight: 14,
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderRadius: RADII.lg,
     borderWidth: 1,
-    borderColor: '#E8E8E8',
+    borderColor: COLORS.border,
+    padding: 12,
+    position: 'relative',
+    ...SHADOWS.paper,
   },
-  cardCover: {
+  recCoverFrame: {
+    width: 74,
+    height: 102,
+    borderRadius: RADII.sm,
+    overflow: 'hidden',
+    backgroundColor: COLORS.surfaceMuted,
+    marginRight: 12,
+  },
+  recCover: {
     width: '100%',
-    height: 175,
-    borderRadius: 10,
+    height: '100%',
+  },
+  recInfo: {
+    flex: 1,
+    paddingRight: 22,
+  },
+  recTitle: {
+    fontFamily: FONTS.title,
+    fontSize: 15,
+    lineHeight: 20,
+    color: COLORS.text,
+  },
+  recAuthor: {
+    fontFamily: FONTS.regular,
+    fontSize: 12,
+    color: COLORS.subtitle,
+    marginTop: 2,
     marginBottom: 8,
   },
-  dislikeBadgeBtn: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    justifyContent: 'center',
-    alignItems: 'center',
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.15,
-    shadowRadius: 2,
-  },
-  recommendationBadge: {
-    backgroundColor: '#E3F2FD',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    marginBottom: 6,
-    alignSelf: 'flex-start',
-  },
-  recommendationBadgeText: {
-    fontSize: 10,
-    fontFamily: 'Inter_600SemiBold',
-    color: '#1565C0',
-  },
-  cardBadges: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    marginBottom: 6,
-  },
-  badgeBlue: {
-    backgroundColor: '#E3F2FD',
-  },
-  badgeBlueText: {
-    color: '#1565C0',
-  },
-  badgeGreen: {
-    backgroundColor: '#E8F5E9',
-  },
-  badgeGreenText: {
-    color: '#2E7D32',
-  },
-  badgeOrange: {
-    backgroundColor: '#FFF3E0',
-  },
-  badgeOrangeText: {
-    color: '#E65100',
-  },
-  cardModality: {
-    fontFamily: 'Inter_700Bold',
-    fontSize: 10,
-    letterSpacing: 0.3,
-  },
-  cardTitle: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 14,
-    color: '#212121',
-    lineHeight: 18,
-  },
-  cardAuthor: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 12,
-    color: '#757575',
-    marginBottom: 4,
-  },
-  cardBtn: {
-    backgroundColor: '#F5F5F6',
-    paddingVertical: 6,
-    borderRadius: 6,
-    alignItems: 'center',
-  },
-  cardBtnText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 12,
-    color: '#1E88E5',
-  },
-  bottomBar: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: '#FFFFFF',
+  recActionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-around',
-    borderTopWidth: 1,
-    borderTopColor: '#E0E0E0',
-    elevation: 8,
+    gap: 4,
   },
-  bottomTab: {
+  recActionText: {
+    fontFamily: FONTS.semibold,
+    fontSize: 12,
+    color: COLORS.primary,
+  },
+  dismissBtn: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    width: 28,
+    height: 28,
+    borderRadius: RADII.pill,
+    backgroundColor: COLORS.surfaceMuted,
     alignItems: 'center',
-  },
-  bottomTabText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 11,
-    color: '#9E9E9E',
-    marginTop: 2,
-  },
-  bottomTabActive: {
-    alignItems: 'center',
-  },
-  bottomTabActiveText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 11,
-    color: '#1E88E5',
-    marginTop: 2,
-  },
-  bottomTabFab: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#1E88E5',
     justifyContent: 'center',
+  },
+  bentoGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: SPACING.sm,
+  },
+  gridCard: {
+    width: '48.2%',
+    backgroundColor: COLORS.surface,
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 10,
+    ...SHADOWS.paper,
+  },
+  gridCoverWrap: {
+    width: '100%',
+    aspectRatio: 0.78,
+    borderRadius: RADII.sm,
+    overflow: 'hidden',
+    backgroundColor: COLORS.surfaceMuted,
+    position: 'relative',
+    marginBottom: 10,
+  },
+  gridCover: {
+    width: '100%',
+    height: '100%',
+  },
+  coverPlaceholder: {
+    flex: 1,
     alignItems: 'center',
-    marginBottom: 16,
-    elevation: 4,
+    justifyContent: 'center',
+    backgroundColor: COLORS.primaryLight,
+  },
+  floatingBadge: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+  },
+  gridBody: {
+    flex: 1,
+    justifyContent: 'space-between',
+  },
+  gridTitle: {
+    fontFamily: FONTS.title,
+    fontSize: 14,
+    lineHeight: 19,
+    color: COLORS.text,
+  },
+  gridAuthor: {
+    fontFamily: FONTS.regular,
+    fontSize: 12,
+    color: COLORS.subtitle,
+    marginTop: 2,
+  },
+  priceFooter: {
+    marginTop: 8,
+  },
+  discountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginBottom: 2,
+  },
+  oldPrice: {
+    fontFamily: FONTS.regular,
+    fontSize: 11,
+    color: COLORS.muted,
+    textDecorationLine: 'line-through',
+    fontVariant: ['tabular-nums'],
+  },
+  discountBadgeText: {
+    fontFamily: FONTS.bold,
+    fontSize: 10,
+    color: COLORS.danger,
+    fontVariant: ['tabular-nums'],
+  },
+  priceText: {
+    fontFamily: FONTS.bold,
+    fontSize: 15,
+    color: COLORS.secondary,
+    fontVariant: ['tabular-nums'],
+  },
+  modalityHintText: {
+    fontFamily: FONTS.semibold,
+    fontSize: 12,
+    color: COLORS.primary,
+  },
+  filterEmptyText: {
+    fontFamily: FONTS.medium,
+    fontSize: 14,
+    color: COLORS.subtitle,
+    textAlign: 'center',
+  },
+  pressedSoft: {
+    opacity: 0.88,
+    transform: [{ scale: 0.99 }],
   },
 });

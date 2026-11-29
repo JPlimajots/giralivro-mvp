@@ -4,16 +4,17 @@ import {
   Text,
   StyleSheet,
   FlatList,
-  TouchableOpacity,
+  Pressable,
   Image,
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Feather } from '@expo/vector-icons';
 import { useIsFocused } from '@react-navigation/native';
 import { supabase } from '../services/supabase';
 import { fetchMyConversations } from '../services/chatService';
+import { COLORS, FONTS, RADII, SHADOWS, SPACING } from '../constants/theme';
+import { AppIcon, BottomTabBar, EmptyState } from '../components/ui';
 
 export default function ChatListScreen({ navigation }) {
   const [conversations, setConversations] = useState([]);
@@ -48,29 +49,36 @@ export default function ChatListScreen({ navigation }) {
     loadData();
   };
 
+  const totalUnread = conversations.reduce((acc, item) => {
+    const msgs = item.mensagens || [];
+    const count = msgs.filter(
+      (m) => m.remetente_id !== currentUser?.id && m.status_leitura !== 'LIDA'
+    ).length;
+    return acc + count;
+  }, 0);
+
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity 
-          onPress={() => navigation.goBack()} 
-          style={styles.backButton}
-          accessibilityLabel="Voltar"
-        >
-          <Feather name="arrow-left" size={24} color="#333" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Minhas Mensagens</Text>
-        <View style={{ width: 24 }} />
+        <Text style={styles.headerTitle}>Mensagens</Text>
+        <Text style={styles.headerSub}>Suas negociações no GiraLivro</Text>
       </View>
 
       {loading ? (
         <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color="#1E88E5" />
+          <ActivityIndicator size="large" color={COLORS.primary} />
         </View>
       ) : (
         <FlatList
           data={conversations}
           keyExtractor={(item) => item.id}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={COLORS.primary}
+            />
+          }
           contentContainerStyle={styles.listContent}
           renderItem={({ item }) => {
             const isSeller = currentUser?.id === item.anunciante_id;
@@ -81,66 +89,90 @@ export default function ChatListScreen({ navigation }) {
             const bookTitle = book?.title || item.listings?.title || 'Livro';
             const coverUrl = book?.cover_image_url ? book.cover_image_url.split(',')[0] : null;
 
-            // Última mensagem
             const msgs = item.mensagens || [];
             const lastMsg = msgs.length > 0 ? msgs[msgs.length - 1] : null;
             const lastText = lastMsg ? lastMsg.conteudo : 'Conversa iniciada';
-            const unreadCount = msgs.filter(m => m.remetente_id !== currentUser?.id && m.status_leitura !== 'LIDA').length;
+            const unreadCount = msgs.filter(
+              (m) => m.remetente_id !== currentUser?.id && m.status_leitura !== 'LIDA'
+            ).length;
 
             return (
-              <TouchableOpacity
-                style={styles.conversationCard}
-                activeOpacity={0.7}
+              <Pressable
+                style={({ pressed }) => [
+                  styles.conversationCard,
+                  pressed && { opacity: 0.88 },
+                ]}
                 onPress={() => navigation.navigate('ChatConversation', { conversa: item })}
                 accessibilityLabel={`Conversa com ${otherName} sobre o livro ${bookTitle}`}
               >
-                {coverUrl ? (
-                  <Image source={{ uri: coverUrl }} style={styles.bookThumb} resizeMode="cover" />
-                ) : (
-                  <View style={[styles.bookThumb, styles.bookThumbPlaceholder]}>
-                    <Feather name="book" size={22} color="#1E88E5" />
-                  </View>
-                )}
+                <View style={styles.thumbWrap}>
+                  {coverUrl ? (
+                    <Image source={{ uri: coverUrl }} style={styles.bookThumb} resizeMode="cover" />
+                  ) : (
+                    <View style={styles.bookThumbPlaceholder}>
+                      <AppIcon name="book-outline" size={22} color={COLORS.primary} />
+                    </View>
+                  )}
+                </View>
 
                 <View style={styles.cardContent}>
                   <View style={styles.cardHeader}>
-                    <Text style={styles.userName} numberOfLines={1}>{otherName}</Text>
-                    {lastMsg?.created_at && (
+                    <Text style={styles.userName} numberOfLines={1}>
+                      {otherName}
+                    </Text>
+                    {lastMsg?.created_at ? (
                       <Text style={styles.timeText}>
-                        {new Date(lastMsg.created_at).toLocaleDateString([], { day: '2-digit', month: '2-digit' })}
+                        {new Date(lastMsg.created_at).toLocaleDateString([], {
+                          day: '2-digit',
+                          month: '2-digit',
+                        })}
                       </Text>
-                    )}
+                    ) : null}
                   </View>
 
                   <Text style={styles.bookTitleText} numberOfLines={1}>
-                    Sobre: <Text style={{ color: '#1E88E5' }}>{bookTitle}</Text>
+                    Sobre: <Text style={styles.bookTitleAccent}>{bookTitle}</Text>
                   </Text>
 
                   <View style={styles.cardFooter}>
-                    <Text style={styles.lastMessageText} numberOfLines={1}>
+                    <Text
+                      style={[
+                        styles.lastMessageText,
+                        unreadCount > 0 && styles.lastMessageUnread,
+                      ]}
+                      numberOfLines={1}
+                    >
                       {lastText}
                     </Text>
-                    {unreadCount > 0 && (
+                    {unreadCount > 0 ? (
                       <View style={styles.unreadBadge}>
                         <Text style={styles.unreadText}>{unreadCount}</Text>
                       </View>
-                    )}
+                    ) : null}
                   </View>
                 </View>
-              </TouchableOpacity>
+              </Pressable>
             );
           }}
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Feather name="message-circle" size={48} color="#BDBDBD" />
-              <Text style={styles.emptyTitle}>Nenhuma conversa ainda</Text>
-              <Text style={styles.emptySubtitle}>
-                Quando você demonstrar interesse em um livro ou receber mensagens sobre seus anúncios, elas aparecerão aqui.
-              </Text>
+            <View style={{ paddingTop: 24 }}>
+              <EmptyState
+                icon="chatbubbles-outline"
+                title="Nenhuma conversa ainda"
+                description="Quando você demonstrar interesse em um livro ou receber mensagens sobre seus anúncios, elas aparecerão aqui."
+                actionLabel="Explorar livros"
+                onAction={() => navigation.navigate('HomeLogado')}
+              />
             </View>
           }
         />
       )}
+
+      <BottomTabBar
+        navigation={navigation}
+        activeTab="ChatList"
+        unreadCount={totalUnread}
+      />
     </SafeAreaView>
   );
 }
@@ -148,25 +180,24 @@ export default function ChatListScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F9FB',
+    backgroundColor: COLORS.background,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#EEEEEE',
-  },
-  backButton: {
-    padding: 6,
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.sm,
   },
   headerTitle: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 18,
-    color: '#212121',
+    fontFamily: FONTS.display,
+    fontSize: 24,
+    color: COLORS.text,
+    letterSpacing: -0.3,
+  },
+  headerSub: {
+    fontFamily: FONTS.regular,
+    fontSize: 13,
+    color: COLORS.subtitle,
+    marginTop: 2,
   },
   centerContainer: {
     flex: 1,
@@ -174,38 +205,41 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   listContent: {
-    paddingVertical: 12,
+    paddingHorizontal: SPACING.md,
+    paddingTop: 4,
+    paddingBottom: 112,
+    gap: 10,
   },
   conversationCard: {
     flexDirection: 'row',
-    padding: 14,
-    marginHorizontal: 16,
-    marginBottom: 10,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    alignItems: 'center',
+    padding: 12,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADII.lg,
     borderWidth: 1,
-    borderColor: '#EEEEEE',
-    elevation: 1,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowOffset: { width: 0, height: 1 },
-    shadowRadius: 3,
+    borderColor: COLORS.border,
+    ...SHADOWS.paper,
+  },
+  thumbWrap: {
+    width: 50,
+    height: 70,
+    borderRadius: RADII.xs,
+    overflow: 'hidden',
+    backgroundColor: COLORS.surfaceMuted,
   },
   bookThumb: {
-    width: 48,
-    height: 66,
-    borderRadius: 6,
-    backgroundColor: '#F0F0F0',
+    width: '100%',
+    height: '100%',
   },
   bookThumbPlaceholder: {
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#E3F2FD',
+    backgroundColor: COLORS.primaryLight,
   },
   cardContent: {
     flex: 1,
     marginLeft: 14,
-    justifyContent: 'center',
   },
   cardHeader: {
     flexDirection: 'row',
@@ -214,67 +248,57 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   userName: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: FONTS.title,
     fontSize: 15,
-    color: '#212121',
+    color: COLORS.text,
     flex: 1,
   },
   timeText: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: FONTS.medium,
     fontSize: 11,
-    color: '#9E9E9E',
+    color: COLORS.muted,
     marginLeft: 8,
+    fontVariant: ['tabular-nums'],
   },
   bookTitleText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 13,
-    color: '#616161',
-    marginBottom: 4,
+    fontFamily: FONTS.regular,
+    fontSize: 12,
+    color: COLORS.subtitle,
+    marginBottom: 5,
+  },
+  bookTitleAccent: {
+    fontFamily: FONTS.semibold,
+    color: COLORS.primary,
   },
   cardFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
   },
   lastMessageText: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: FONTS.regular,
     fontSize: 13,
-    color: '#757575',
+    color: COLORS.subtitle,
     flex: 1,
-    marginRight: 8,
+  },
+  lastMessageUnread: {
+    fontFamily: FONTS.semibold,
+    color: COLORS.text,
   },
   unreadBadge: {
-    backgroundColor: '#1E88E5',
-    borderRadius: 10,
+    backgroundColor: COLORS.primary,
+    borderRadius: RADII.pill,
     paddingHorizontal: 7,
     paddingVertical: 2,
-    minWidth: 20,
+    minWidth: 22,
     justifyContent: 'center',
     alignItems: 'center',
   },
   unreadText: {
-    color: '#FFFFFF',
+    color: COLORS.white,
     fontSize: 11,
-    fontFamily: 'Inter_600SemiBold',
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: 80,
-    paddingHorizontal: 32,
-  },
-  emptyTitle: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 16,
-    color: '#424242',
-    marginTop: 14,
-  },
-  emptySubtitle: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 13,
-    color: '#9E9E9E',
-    textAlign: 'center',
-    marginTop: 6,
-    lineHeight: 18,
+    fontFamily: FONTS.bold,
+    fontVariant: ['tabular-nums'],
   },
 });

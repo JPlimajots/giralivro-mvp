@@ -1,46 +1,47 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Feather } from '@expo/vector-icons';
+import { COLORS, FONTS, RADII, SPACING } from '../constants/theme';
+import { AppIcon, PaperCard, AppButton } from '../components/ui';
 
 export default function PublishSuccessScreen({ navigation }) {
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.content}>
-        <View style={styles.iconCircle}>
-          <Feather name="check-circle" size={64} color="#43A047" />
-        </View>
+        <PaperCard variant="elevated" padding={SPACING.xl} radius={RADII.xl} style={styles.card}>
+          <View style={styles.iconCircle}>
+            <AppIcon name="checkmark-circle" size={56} color={COLORS.secondary} />
+          </View>
 
-        <Text style={styles.title}>Publicação Concluída!</Text>
-        <Text style={styles.subtitle}>
-          Seu livro já está visível para milhares de leitores na comunidade GiraLivro.
-        </Text>
+          <Text style={styles.title}>Publicação Concluída!</Text>
+          <Text style={styles.subtitle}>
+            Seu livro já está visível para os leitores da comunidade GiraLivro.
+          </Text>
 
-        <TouchableOpacity
-          style={styles.primaryButton}
-          onPress={() => {
-            navigation.reset({
-              index: 0,
-              routes: [{ name: 'MyVirtualShelf' }],
-            });
-          }}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.primaryButtonText}>Ver Minha Estante Virtual</Text>
-        </TouchableOpacity>
+          <View style={styles.actions}>
+            <AppButton
+              title="Ver Minha Estante Virtual"
+              icon="library-outline"
+              onPress={() => {
+                navigation.reset({
+                  index: 0,
+                  routes: [{ name: 'MyVirtualShelf' }],
+                });
+              }}
+            />
 
-        <TouchableOpacity
-          style={styles.secondaryButton}
-          onPress={() => {
-            navigation.reset({
-              index: 0,
-              routes: [{ name: 'HomeLogado' }],
-            });
-          }}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.secondaryButtonText}>Ir para o Início</Text>
-        </TouchableOpacity>
+            <AppButton
+              title="Ir para o Início"
+              variant="outline"
+              onPress={() => {
+                navigation.reset({
+                  index: 0,
+                  routes: [{ name: 'HomeLogado' }],
+                });
+              }}
+            />
+          </View>
+        </PaperCard>
       </View>
     </SafeAreaView>
   );
@@ -49,60 +50,41 @@ export default function PublishSuccessScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F6',
+    backgroundColor: COLORS.background,
     justifyContent: 'center',
   },
   content: {
-    paddingHorizontal: 32,
+    paddingHorizontal: SPACING.lg,
+  },
+  card: {
     alignItems: 'center',
   },
   iconCircle: {
-    width: 110,
-    height: 110,
-    borderRadius: 55,
-    backgroundColor: '#E8F5E9',
+    width: 96,
+    height: 96,
+    borderRadius: RADII.xl,
+    backgroundColor: COLORS.secondaryLight,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: SPACING.lg,
   },
   title: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 26,
-    color: '#333333',
-    marginBottom: 12,
+    fontFamily: FONTS.display,
+    fontSize: 25,
+    color: COLORS.text,
+    marginBottom: 8,
     textAlign: 'center',
   },
   subtitle: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: FONTS.regular,
     fontSize: 15,
-    color: '#4F4F4F',
+    color: COLORS.subtitle,
     textAlign: 'center',
     lineHeight: 22,
-    marginBottom: 36,
+    marginBottom: SPACING.xl,
   },
-  primaryButton: {
-    backgroundColor: '#1E88E5',
+  actions: {
     width: '100%',
-    height: 52,
-    borderRadius: 26,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  primaryButtonText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 16,
-    color: '#FFFFFF',
-  },
-  secondaryButton: {
-    width: '100%',
-    height: 48,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  secondaryButtonText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 15,
-    color: '#666666',
+    gap: 10,
   },
 });

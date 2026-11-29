@@ -3,31 +3,44 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   ScrollView,
   TextInput,
   Image,
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Feather } from '@expo/vector-icons';
 import { supabase } from '../services/supabase';
-import { COLORS } from '../constants/theme';
+import { COLORS, FONTS, RADII, SHADOWS, SPACING } from '../constants/theme';
+import {
+  AppIcon,
+  PaperCard,
+  AppButton,
+  Chip,
+  StatusBadge,
+  BrandLogo,
+  EmptyState,
+} from '../components/ui';
+
+const FILTERS = [
+  { id: 'todos', label: 'Todos' },
+  { id: 'Ficção', label: 'Ficção' },
+  { id: 'Romance', label: 'Romance' },
+  { id: 'Fantasia', label: 'Fantasia' },
+];
 
 export default function VisitorScreen({ navigation, route }) {
-  const { selectedObjectives = [], selectedGenres = [], cep = '', addressInfo = null } = route.params || {};
+  const {
+    selectedObjectives = [],
+    selectedGenres = [],
+    cep = '',
+    addressInfo = null,
+  } = route.params || {};
 
   const [searchText, setSearchText] = useState('');
   const [selectedFilter, setSelectedFilter] = useState('todos');
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  const filters = [
-    { id: 'todos', label: 'Todos' },
-    { id: 'Ficção', label: 'Ficção' },
-    { id: 'Romance', label: 'Romance' },
-    { id: 'Fantasia', label: 'Fantasia' },
-  ];
 
   const fetchPublicFeed = async () => {
     setLoading(true);
@@ -41,16 +54,20 @@ export default function VisitorScreen({ navigation, route }) {
 
       if (error) throw error;
 
-      const formatted = (data || []).map(item => ({
+      const formatted = (data || []).map((item) => ({
         id: item.id,
+        book_id: item.book_id,
         title: item.books?.title || item.title || 'Sem título',
         author: item.books?.author || item.author || 'Autor não informado',
-        cover: item.books?.cover_image_url || item.cover_url || 'https://covers.openlibrary.org/b/id/153253-M.jpg',
+        cover:
+          item.books?.cover_image_url?.split(',')[0] ||
+          item.cover_url ||
+          'https://covers.openlibrary.org/b/id/153253-M.jpg',
         modality: item.transaction_type || 'TROCA',
         price: item.price,
         condition: item.condition || 'Bom',
         neighborhood: addressInfo?.bairro || (cep ? `CEP ${cep}` : 'sua região'),
-        genre: item.genre || 'Ficção',
+        genre: item.books?.genre || item.genre || 'Ficção',
       }));
 
       setBooks(formatted);
@@ -69,7 +86,7 @@ export default function VisitorScreen({ navigation, route }) {
   const filteredBooks = books.filter((book) => {
     const matchesFilter =
       selectedFilter === 'todos' ||
-      book.genre?.toLowerCase() === selectedFilter.toLowerCase();
+      book.genre?.toLowerCase().includes(selectedFilter.toLowerCase());
     const term = searchText.trim().toLowerCase();
     const matchesSearch =
       !term ||
@@ -79,129 +96,139 @@ export default function VisitorScreen({ navigation, route }) {
   });
 
   const locationDisplay = addressInfo
-    ? `${addressInfo.bairro || addressInfo.localidade || 'Sua região'}`
-    : cep ? `CEP ${cep}` : 'sua região';
+    ? addressInfo.bairro || addressInfo.localidade || 'Sua região'
+    : cep
+      ? `CEP ${cep}`
+      : 'sua região';
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Header */}
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Feather name="arrow-left" size={24} color="#333" />
-        </TouchableOpacity>
+        <Pressable
+          onPress={() => navigation.goBack()}
+          style={({ pressed }) => [styles.circleBtn, pressed && { opacity: 0.8 }]}
+          accessibilityLabel="Voltar"
+        >
+          <AppIcon name="chevron-back" size={22} color={COLORS.text} />
+        </Pressable>
 
-        <Text style={styles.headerTitle}>GiraLivro</Text>
+        <BrandLogo size="sm" />
 
-        <TouchableOpacity onPress={() => navigation.navigate('Login')}>
+        <Pressable
+          onPress={() => navigation.navigate('Login')}
+          style={({ pressed }) => [styles.loginPillBtn, pressed && { opacity: 0.8 }]}
+        >
           <Text style={styles.loginHeaderBtn}>Entrar</Text>
-        </TouchableOpacity>
+        </Pressable>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Banner de Barreira de Login */}
-        <View style={styles.barrierBanner}>
-          <View style={styles.barrierTextContainer}>
-            <Text style={styles.barrierEyebrow}>VITRINE DE VISITANTE</Text>
-            <Text style={styles.barrierTitle}>Descubra sua próxima história</Text>
-            <Text style={styles.barrierLocation}>{`📍 Buscando perto de ${locationDisplay}`}</Text>
-            <Text style={styles.barrierSubtitle}>
-              Crie uma conta grátis para reservar livros, negociar e falar com outros leitores.
-            </Text>
+        <PaperCard variant="tintBlue" padding={SPACING.lg} style={styles.barrierBanner}>
+          <View style={styles.locationPill}>
+            <AppIcon name="location-outline" size={14} color={COLORS.primary} />
+            <Text style={styles.locationPillText}>Perto de {locationDisplay}</Text>
           </View>
 
-          <TouchableOpacity
-            style={styles.barrierButton}
-            onPress={() => navigation.navigate('SignUp', { onboardingObjectives: selectedObjectives, onboardingGenres: selectedGenres, onboardingCep: cep })}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.barrierButtonText}>Criar conta agora</Text>
-          </TouchableOpacity>
-        </View>
+          <Text style={styles.barrierTitle}>Descubra sua próxima história</Text>
+          <Text style={styles.barrierSubtitle}>
+            Crie uma conta grátis para reservar livros, negociar e conversar com leitores da sua região.
+          </Text>
 
-        {/* Campo de Busca */}
+          <AppButton
+            title="Criar conta agora"
+            iconRight="arrow-forward"
+            size="md"
+            onPress={() =>
+              navigation.navigate('SignUp', {
+                onboardingObjectives: selectedObjectives,
+                onboardingGenres: selectedGenres,
+                onboardingCep: cep,
+              })
+            }
+          />
+        </PaperCard>
+
         <View style={styles.searchContainer}>
-          <Feather name="search" size={18} color="#9E9E9E" />
+          <AppIcon name="search-outline" size={18} color={COLORS.muted} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Buscar pelo título, autor, ISBN..."
-            placeholderTextColor="#9E9E9E"
+            placeholder="Buscar título, autor ou ISBN..."
+            placeholderTextColor={COLORS.muted}
             value={searchText}
             onChangeText={setSearchText}
           />
         </View>
 
-        {/* Filtros por Categoria */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filtersRow}>
-          {filters.map((filter) => {
-            const isSelected = selectedFilter === filter.id;
-            return (
-              <TouchableOpacity
-                key={filter.id}
-                style={[styles.filterChip, isSelected && styles.filterChipSelected]}
-                activeOpacity={0.7}
-                onPress={() => setSelectedFilter(filter.id)}
-              >
-                <Text style={[styles.filterChipText, isSelected && styles.filterChipTextSelected]}>
-                  {filter.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filtersRow}
+        >
+          {FILTERS.map((filter) => (
+            <Chip
+              key={filter.id}
+              label={filter.label}
+              selected={selectedFilter === filter.id}
+              onPress={() => setSelectedFilter(filter.id)}
+            />
+          ))}
         </ScrollView>
 
-        <Text style={styles.sectionTitle}>Recomendados para você</Text>
+        <Text style={styles.sectionTitle}>Disponíveis na comunidade</Text>
 
         {loading ? (
-          <ActivityIndicator size="large" color={COLORS.primary} style={{ marginVertical: 24 }} />
+          <ActivityIndicator size="large" color={COLORS.primary} style={{ marginVertical: 28 }} />
+        ) : filteredBooks.length === 0 ? (
+          <EmptyState
+            icon="search-outline"
+            title="Nenhum livro encontrado"
+            description="Tente buscar outro título ou trocar a categoria selecionada."
+          />
         ) : (
           <View style={styles.booksList}>
-            {filteredBooks.map((book) => {
-              const modalityPriceText = `${book.modality}${book.price ? ` R$ ${book.price.toFixed(2)}` : ''}`;
+            {filteredBooks.map((book) => (
+              <Pressable
+                key={book.id}
+                style={({ pressed }) => [styles.bookCard, pressed && { opacity: 0.9 }]}
+                onPress={() => {
+                  const realBookId =
+                    book.book_id && String(book.book_id).includes('-') ? book.book_id : null;
+                  navigation.navigate('SignUp', {
+                    onboardingObjectives: selectedObjectives,
+                    onboardingGenres: selectedGenres,
+                    onboardingCep: cep,
+                    interestedBookId: realBookId,
+                  });
+                }}
+              >
+                <Image source={{ uri: book.cover }} style={styles.bookCover} resizeMode="cover" />
 
-              return (
-                <View key={book.id} style={styles.bookCard}>
-                  <Image source={{ uri: book.cover }} style={styles.bookCover} resizeMode="cover" />
+                <View style={styles.bookInfo}>
+                  <Text style={styles.bookTitle} numberOfLines={1}>
+                    {book.title}
+                  </Text>
+                  <Text style={styles.bookAuthor} numberOfLines={1}>
+                    {book.author}
+                  </Text>
 
-                  <View style={styles.bookInfo}>
-                    <Text style={styles.bookTitle} numberOfLines={1}>
-                      {book.title}
-                    </Text>
-                    <Text style={styles.bookAuthor}>{book.author}</Text>
-                    <Text style={styles.bookLocation}>📍 Disponível na região</Text>
-
-                    <View style={styles.badgeRow}>
-                      <View style={styles.modalityBadge}>
-                        <Text style={styles.modalityText}>{modalityPriceText}</Text>
-                      </View>
-                      <View style={styles.conditionBadge}>
-                        <Text style={styles.conditionText}>{book.condition}</Text>
-                      </View>
-                    </View>
+                  <View style={styles.badgeRow}>
+                    <StatusBadge modality={book.modality} />
+                    <StatusBadge label={book.condition} tone="neutral" />
                   </View>
 
-                  {/* Botão Ver Detalhes */}
-                  <TouchableOpacity
-                    style={styles.detailsButton}
-                    onPress={() => {
-                      const realBookId = book.book_id && String(book.book_id).includes('-') ? book.book_id : null;
-                      navigation.navigate('SignUp', {
-                        onboardingObjectives: selectedObjectives,
-                        onboardingGenres: selectedGenres,
-                        onboardingCep: cep,
-                        interestedBookId: realBookId,
-                      });
-                    }}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.detailsButtonText}>Ver Detalhes</Text>
-                  </TouchableOpacity>
+                  {book.price ? (
+                    <Text style={styles.priceText}>
+                      R$ {Number(book.price).toFixed(2).replace('.', ',')}
+                    </Text>
+                  ) : null}
                 </View>
-              );
-            })}
 
-            {filteredBooks.length === 0 ? (
-              <Text style={styles.emptyText}>Nenhum livro encontrado para essa busca.</Text>
-            ) : null}
+                <View style={styles.detailsPill}>
+                  <Text style={styles.detailsPillText}>Ver</Text>
+                  <AppIcon name="chevron-forward" size={14} color={COLORS.primary} />
+                </View>
+              </Pressable>
+            ))}
           </View>
         )}
       </ScrollView>
@@ -210,222 +237,107 @@ export default function VisitorScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F5F5F6',
-  },
+  container: { flex: 1, backgroundColor: COLORS.background },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E0E0E0',
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
   },
-  backButton: {
-    padding: 4,
+  circleBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: RADII.pill,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SHADOWS.paper,
   },
-  headerTitle: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 20,
-    color: '#1E88E5',
-  },
-  loginHeaderBtn: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 15,
-    color: '#1E88E5',
-  },
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 40,
-    paddingTop: 16,
-  },
-  barrierBanner: {
-    backgroundColor: '#1E88E5',
-    borderRadius: 16,
-    padding: 20,
-    marginBottom: 20,
-    elevation: 3,
-  },
-  barrierTextContainer: {
-    marginBottom: 16,
-  },
-  barrierEyebrow: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 11,
-    color: '#BBDEFB',
-    letterSpacing: 1,
-    marginBottom: 4,
-  },
-  barrierTitle: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 22,
-    color: '#FFFFFF',
-    marginBottom: 4,
-  },
-  barrierLocation: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 13,
-    color: '#E3F2FD',
-    marginBottom: 8,
-  },
-  barrierSubtitle: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 14,
-    color: '#F5F5F6',
-    lineHeight: 20,
-  },
-  barrierButton: {
-    backgroundColor: '#FFFFFF',
-    height: 48,
-    borderRadius: 24,
+  loginPillBtn: {
+    paddingHorizontal: 14,
+    height: 40,
+    borderRadius: RADII.pill,
+    backgroundColor: COLORS.primaryLight,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  barrierButtonText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 15,
-    color: '#1E88E5',
+  loginHeaderBtn: { fontFamily: FONTS.semibold, fontSize: 13, color: COLORS.primary },
+  scrollContent: { paddingHorizontal: SPACING.md, paddingBottom: 40, paddingTop: 4, gap: 14 },
+  barrierBanner: { gap: 10 },
+  locationPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 5,
+    backgroundColor: COLORS.surface,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADII.pill,
+  },
+  locationPillText: { fontFamily: FONTS.semibold, fontSize: 12, color: COLORS.primary },
+  barrierTitle: { fontFamily: FONTS.display, fontSize: 22, color: COLORS.text },
+  barrierSubtitle: {
+    fontFamily: FONTS.regular,
+    fontSize: 13,
+    color: COLORS.subtitle,
+    lineHeight: 20,
+    marginBottom: 4,
   },
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    gap: 10,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 8,
+    borderColor: COLORS.border,
+    borderRadius: RADII.pill,
     paddingHorizontal: 14,
-    height: 48,
-    marginBottom: 16,
+    height: 46,
+    ...SHADOWS.paper,
   },
-  searchInput: {
-    flex: 1,
-    marginLeft: 10,
-    fontFamily: 'Inter_400Regular',
-    fontSize: 14,
-    color: '#333333',
-  },
-  filtersRow: {
-    flexDirection: 'row',
-    marginBottom: 20,
-  },
-  filterChip: {
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    marginRight: 10,
-    minHeight: 38,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  filterChipSelected: {
-    backgroundColor: '#1E88E5',
-    borderColor: '#1E88E5',
-  },
-  filterChipText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 14,
-    color: '#666666',
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-  },
-  filterChipTextSelected: {
-    color: '#FFFFFF',
-    fontFamily: 'Inter_600SemiBold',
-  },
-  sectionTitle: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 18,
-    color: '#333333',
-    marginBottom: 14,
-  },
-  booksList: {
-    gap: 14,
-  },
+  searchInput: { flex: 1, fontFamily: FONTS.regular, fontSize: 14, color: COLORS.text },
+  filtersRow: { gap: 8, paddingVertical: 2 },
+  sectionTitle: { fontFamily: FONTS.display, fontSize: 18, color: COLORS.text },
+  booksList: { gap: 10 },
   bookCard: {
     flexDirection: 'row',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 14,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADII.lg,
+    padding: 12,
     borderWidth: 1,
-    borderColor: '#E0E0E0',
+    borderColor: COLORS.border,
     alignItems: 'center',
+    ...SHADOWS.paper,
   },
   bookCover: {
-    width: 60,
-    height: 85,
-    borderRadius: 6,
-    marginRight: 14,
-    backgroundColor: '#E0E0E0',
+    width: 62,
+    height: 88,
+    borderRadius: RADII.xs,
+    marginRight: 12,
+    backgroundColor: COLORS.surfaceMuted,
   },
-  bookInfo: {
-    flex: 1,
+  bookInfo: { flex: 1, paddingRight: 8 },
+  bookTitle: { fontFamily: FONTS.title, fontSize: 15, color: COLORS.text, marginBottom: 2 },
+  bookAuthor: { fontFamily: FONTS.regular, fontSize: 12, color: COLORS.subtitle, marginBottom: 8 },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  priceText: {
+    fontFamily: FONTS.bold,
+    fontSize: 14,
+    color: COLORS.secondary,
+    marginTop: 6,
+    fontVariant: ['tabular-nums'],
   },
-  bookTitle: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 16,
-    color: '#333333',
-    marginBottom: 2,
-  },
-  bookAuthor: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 13,
-    color: '#666666',
-    marginBottom: 2,
-  },
-  bookLocation: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 12,
-    color: '#9E9E9E',
-    marginBottom: 8,
-  },
-  badgeRow: {
+  detailsPill: {
     flexDirection: 'row',
-    gap: 6,
+    alignItems: 'center',
+    gap: 2,
+    backgroundColor: COLORS.primaryLight,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: RADII.pill,
   },
-  modalityBadge: {
-    backgroundColor: '#E3F2FD',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
-  },
-  modalityText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 11,
-    color: '#1E88E5',
-  },
-  conditionBadge: {
-    backgroundColor: '#E8F5E9',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 4,
-  },
-  conditionText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 11,
-    color: '#43A047',
-  },
-  detailsButton: {
-    backgroundColor: '#F5F5F6',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 6,
-    marginLeft: 8,
-  },
-  detailsButtonText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 12,
-    color: '#1E88E5',
-  },
-  emptyText: {
-    textAlign: 'center',
-    fontFamily: 'Inter_400Regular',
-    color: '#9E9E9E',
-    marginVertical: 20,
-  },
+  detailsPillText: { fontFamily: FONTS.semibold, fontSize: 12, color: COLORS.primary },
 });

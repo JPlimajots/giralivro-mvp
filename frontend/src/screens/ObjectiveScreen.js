@@ -1,57 +1,69 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { COLORS, FONTS, RADII, SHADOWS, SPACING } from '../constants/theme';
+import { AppIcon, AppButton } from '../components/ui';
+
+const OPTIONS = [
+  {
+    id: 'comprar',
+    title: 'Comprar',
+    subtitle: 'Encontrar livros em bom estado por um preço justo',
+    icon: 'bag-handle-outline',
+  },
+  {
+    id: 'vender',
+    title: 'Vender',
+    subtitle: 'Passar livros antigos adiante e recuperar valor',
+    icon: 'pricetag-outline',
+  },
+  {
+    id: 'trocar',
+    title: 'Trocar',
+    subtitle: 'Circular exemplares e receber outras histórias',
+    icon: 'repeat-outline',
+  },
+  {
+    id: 'doar',
+    title: 'Doar',
+    subtitle: 'Compartilhar livros gratuitamente com outros leitores',
+    icon: 'gift-outline',
+  },
+];
 
 export default function ObjectiveScreen({ navigation }) {
   const [selectedOptions, setSelectedOptions] = useState([]);
 
-  const options = [
-    { id: 'comprar', title: 'Comprar', subtitle: 'Encontrar livros em bom estado', icon: 'shopping-bag', iconFamily: 'Feather' },
-    { id: 'vender', title: 'Vender', subtitle: 'Passar livros antigos por um preço justo', icon: 'shopping-bag', iconFamily: 'Feather' },
-    { id: 'trocar', title: 'Trocar', subtitle: 'Passar os livros adiante e receber outro em troca', icon: 'refresh-cw', iconFamily: 'Feather' },
-    { id: 'doar', title: 'Doar', subtitle: 'Apenas passar os livros adiante', icon: 'refresh-cw', iconFamily: 'Feather' },
-  ];
-
-  const isAllSelected = selectedOptions.length === options.length;
+  const isAllSelected = selectedOptions.length === OPTIONS.length;
   const isButtonEnabled = selectedOptions.length > 0;
 
   const handleToggle = (id) => {
     if (id === 'todas') {
-      if (isAllSelected) {
-        setSelectedOptions([]); 
-      } else {
-        setSelectedOptions(options.map(opt => opt.id)); 
-      }
+      setSelectedOptions(isAllSelected ? [] : OPTIONS.map((opt) => opt.id));
+    } else if (selectedOptions.includes(id)) {
+      setSelectedOptions(selectedOptions.filter((item) => item !== id));
     } else {
-      if (selectedOptions.includes(id)) {
-        setSelectedOptions(selectedOptions.filter(item => item !== id));
-      } else {
-        setSelectedOptions([...selectedOptions, id]);
-      }
+      setSelectedOptions([...selectedOptions, id]);
     }
-  };
-
-  const renderIcon = (family, name) => {
-    if (family === 'Feather') {
-      return <Feather name={name} size={20} color="#1E88E5" />;
-    }
-    return <MaterialCommunityIcons name={name} size={22} color="#1E88E5" />;
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Header com Voltar e Progresso */}
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Feather name="arrow-left" size={24} color="#333" />
-        </TouchableOpacity>
-        
+        <Pressable
+          onPress={() => navigation.goBack()}
+          style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.8 }]}
+          accessibilityLabel="Voltar"
+        >
+          <AppIcon name="chevron-back" size={22} color={COLORS.text} />
+        </Pressable>
+
         <View style={styles.progressContainer}>
           <View style={styles.progressActive} />
           <View style={styles.progressInactive} />
           <View style={styles.progressInactive} />
         </View>
+        <View style={{ width: 44 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -60,202 +72,165 @@ export default function ObjectiveScreen({ navigation }) {
           Isso nos ajuda a personalizar as recomendações de leitura para a sua estante.
         </Text>
 
-        {/* Lista de Opções */}
-        {options.map((option) => {
+        {OPTIONS.map((option) => {
           const isSelected = selectedOptions.includes(option.id);
           return (
-            <TouchableOpacity 
-              key={option.id} 
-              style={[styles.card, isSelected && styles.cardSelected]}
-              activeOpacity={0.7}
+            <Pressable
+              key={option.id}
+              style={({ pressed }) => [
+                styles.card,
+                isSelected && styles.cardSelected,
+                pressed && { opacity: 0.88 },
+              ]}
               onPress={() => handleToggle(option.id)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: isSelected }}
             >
-              <View style={styles.iconContainer}>
-                {renderIcon(option.iconFamily, option.icon)}
-              </View>
-              
-              <View style={styles.textContainer}>
-                <Text style={styles.cardTitle}>{option.title}</Text>
-                {option.subtitle ? <Text style={styles.cardSubtitle}>{option.subtitle}</Text> : null}
+              <View style={[styles.iconBox, isSelected && styles.iconBoxSelected]}>
+                <AppIcon
+                  name={option.icon}
+                  size={20}
+                  color={isSelected ? COLORS.white : COLORS.primary}
+                />
               </View>
 
-              <View style={[styles.checkboxOuter, isSelected && styles.checkboxOuterSelected]}>
-                {isSelected ? <Feather name="check" size={16} color="#FFFFFF" /> : null}
+              <View style={styles.textContainer}>
+                <Text style={styles.cardTitle}>{option.title}</Text>
+                <Text style={styles.cardSubtitle}>{option.subtitle}</Text>
               </View>
-            </TouchableOpacity>
+
+              <View style={[styles.checkboxOuter, isSelected && styles.checkboxSelected]}>
+                {isSelected ? <AppIcon name="checkmark" size={15} color={COLORS.white} /> : null}
+              </View>
+            </Pressable>
           );
         })}
 
-        {/* Botão "Todas as opções" */}
-        <TouchableOpacity 
-          style={[styles.card, isAllSelected && styles.cardSelected, { marginTop: 8 }]}
-          activeOpacity={0.7}
+        <Pressable
+          style={({ pressed }) => [
+            styles.card,
+            isAllSelected && styles.cardSelected,
+            { marginTop: 4 },
+            pressed && { opacity: 0.88 },
+          ]}
           onPress={() => handleToggle('todas')}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: isAllSelected }}
         >
-          <View style={styles.iconContainer}>
-            {renderIcon('MaterialCommunityIcons', 'infinity')}
+          <View style={[styles.iconBox, isAllSelected && styles.iconBoxSelected]}>
+            <AppIcon
+              name="infinite-outline"
+              size={22}
+              color={isAllSelected ? COLORS.white : COLORS.primary}
+            />
           </View>
-          
+
           <View style={styles.textContainer}>
             <Text style={styles.cardTitle}>Todas as opções</Text>
+            <Text style={styles.cardSubtitle}>Quero aproveitar tudo no GiraLivro</Text>
           </View>
 
-          <View style={[styles.checkboxOuter, isAllSelected && styles.checkboxOuterSelected]}>
-            {isAllSelected ? <Feather name="check" size={16} color="#FFFFFF" /> : null}
+          <View style={[styles.checkboxOuter, isAllSelected && styles.checkboxSelected]}>
+            {isAllSelected ? <AppIcon name="checkmark" size={15} color={COLORS.white} /> : null}
           </View>
-        </TouchableOpacity>
+        </Pressable>
       </ScrollView>
 
-      {/* Botão Continuar */}
       <View style={styles.footer}>
-        <TouchableOpacity 
-          style={[styles.primaryButton, isButtonEnabled ? styles.buttonEnabled : styles.buttonDisabled]}
+        <AppButton
+          title="Continuar"
+          iconRight="arrow-forward"
           disabled={!isButtonEnabled}
-          onPress={() => navigation.navigate('VisitorShowcaseScreen', { selectedObjectives: selectedOptions })}
-        >
-          <Text style={[styles.buttonText, isButtonEnabled ? styles.buttonTextEnabled : styles.buttonTextDisabled]}>
-            Continuar
-          </Text>
-        </TouchableOpacity>
+          onPress={() =>
+            navigation.navigate('VisitorShowcaseScreen', {
+              selectedObjectives: selectedOptions,
+            })
+          }
+        />
       </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F5F5F6', 
-  },
+  container: { flex: 1, backgroundColor: COLORS.background },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingTop: 16,
-    paddingBottom: 24,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
   },
-  backButton: {
-    padding: 4,
-    marginLeft: -4,
-  },
-  progressContainer: {
-    flexDirection: 'row',
+  backBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: RADII.pill,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     alignItems: 'center',
+    justifyContent: 'center',
+    ...SHADOWS.paper,
   },
-  progressActive: {
-    width: 24,
-    height: 4,
-    backgroundColor: '#1E88E5',
-    borderRadius: 2,
-    marginRight: 6,
-  },
-  progressInactive: {
-    width: 6,
-    height: 4,
-    backgroundColor: '#E0E0E0',
-    borderRadius: 2,
-    marginRight: 6,
-  },
-  scrollContent: {
-    paddingHorizontal: 24,
-    paddingBottom: 40,
-  },
-  title: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 22,
-    color: '#333333',
-    marginBottom: 12,
-  },
+  progressContainer: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  progressActive: { width: 26, height: 5, backgroundColor: COLORS.primary, borderRadius: 3 },
+  progressInactive: { width: 8, height: 5, backgroundColor: COLORS.borderStrong, borderRadius: 3 },
+  scrollContent: { paddingHorizontal: SPACING.md, paddingBottom: 32, paddingTop: 8 },
+  title: { fontFamily: FONTS.display, fontSize: 24, color: COLORS.text, marginBottom: 8 },
   subtitle: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    color: '#4F4F4F',
-    lineHeight: 22,
-    marginBottom: 32,
+    fontFamily: FONTS.regular,
+    fontSize: 14,
+    color: COLORS.subtitle,
+    lineHeight: 21,
+    marginBottom: 22,
   },
-  // Estilos dos Cards
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 4,
-    padding: 16,
-    marginBottom: 12,
+    borderColor: COLORS.border,
+    borderRadius: RADII.lg,
+    padding: 14,
+    marginBottom: 10,
+    ...SHADOWS.paper,
   },
   cardSelected: {
-    borderColor: '#1E88E5',
-    backgroundColor: '#FAFCFF',
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.surfaceTintBlue,
   },
-  iconContainer: {
+  iconBox: {
     width: 44,
     height: 44,
-    borderRadius: 22,
-    backgroundColor: '#F0F7FD', 
+    borderRadius: RADII.sm,
+    backgroundColor: COLORS.primaryLight,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 16,
+    marginRight: 14,
   },
-  textContainer: {
-    flex: 1,
-    paddingRight: 16,
+  iconBoxSelected: {
+    backgroundColor: COLORS.primary,
   },
-  cardTitle: {
-    fontFamily: 'Inter_400Regular', 
-    fontSize: 16,
-    color: '#333333',
-  },
-  cardSubtitle: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 13,
-    color: '#666666',
-    marginTop: 4,
-    lineHeight: 18,
-  },
-  // Checkbox (substituindo Radio Buttons)
+  textContainer: { flex: 1, paddingRight: 10 },
+  cardTitle: { fontFamily: FONTS.title, fontSize: 15, color: COLORS.text },
+  cardSubtitle: { fontFamily: FONTS.regular, fontSize: 12, color: COLORS.subtitle, marginTop: 2, lineHeight: 17 },
   checkboxOuter: {
     width: 24,
     height: 24,
-    borderRadius: 6,
-    borderWidth: 2,
-    borderColor: '#9E9E9E',
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: COLORS.borderStrong,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
   },
-  checkboxOuterSelected: {
-    borderColor: '#1E88E5',
-    backgroundColor: '#1E88E5',
+  checkboxSelected: {
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primary,
   },
-  // Footer e Botão
   footer: {
-    paddingHorizontal: 24,
-    paddingBottom: 24,
-    paddingTop: 12,
-    backgroundColor: '#F5F5F6',
-  },
-  primaryButton: {
-    height: 56,
-    borderRadius: 28,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  buttonEnabled: {
-    backgroundColor: '#005BB5',
-  },
-  buttonDisabled: {
-    backgroundColor: '#E0E0E0',
-  },
-  buttonText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 16,
-  },
-  buttonTextEnabled: {
-    color: '#FFFFFF',
-  },
-  buttonTextDisabled: {
-    color: '#9E9E9E',
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
+    backgroundColor: COLORS.background,
   },
 });

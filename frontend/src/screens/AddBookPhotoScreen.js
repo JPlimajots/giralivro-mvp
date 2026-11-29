@@ -3,27 +3,28 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   Image,
   Alert,
   ActivityIndicator,
   ScrollView,
-  LogBox
+  LogBox,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { decode } from 'base64-arraybuffer';
 import { supabase } from '../services/supabase';
+import { COLORS, FONTS, RADII, SHADOWS, SPACING } from '../constants/theme';
+import { AppHeader, AppIcon, PaperCard, AppButton, StatusBadge } from '../components/ui';
 
 LogBox.ignoreLogs(["Response.blob() is using React Native's Blob"]);
 
 export default function AddBookPhotoScreen({ navigation }) {
   const [photos, setPhotos] = useState([
-    { id: 'cover', label: '1. Capa', desc: 'Frente do livro', uri: null },
-    { id: 'spine', label: '2. Lombada', desc: 'Lateral do livro', uri: null },
-    { id: 'back', label: '3. Contracapa', desc: 'Parte de trás', uri: null }
+    { id: 'cover', label: '1. Capa', desc: 'Frente do livro com boa iluminação', uri: null },
+    { id: 'spine', label: '2. Lombada', desc: 'Lateral mostrando a conservação', uri: null },
+    { id: 'back', label: '3. Contracapa', desc: 'Parte de trás e código ISBN', uri: null },
   ]);
   const [uploading, setUploading] = useState(false);
   const [uploadStepText, setUploadStepText] = useState('');
@@ -47,7 +48,7 @@ export default function AddBookPhotoScreen({ navigation }) {
       [
         { text: 'Câmera', onPress: () => launchPicker(index, 'camera') },
         { text: 'Galeria', onPress: () => launchPicker(index, 'gallery') },
-        { text: 'Cancelar', style: 'cancel' }
+        { text: 'Cancelar', style: 'cancel' },
       ]
     );
   };
@@ -55,7 +56,7 @@ export default function AddBookPhotoScreen({ navigation }) {
   const launchPicker = async (index, type) => {
     const options = {
       mediaTypes: ['images'],
-      quality: 0.5, // Garante imagens otimizadas abaixo do teto de 700 KB
+      quality: 0.5,
       allowsEditing: true,
       aspect: [3, 4],
     };
@@ -75,26 +76,25 @@ export default function AddBookPhotoScreen({ navigation }) {
   };
 
   const handleContinue = async () => {
-    // Verifica se as 3 fotos foram tiradas
-    if (photos.some(p => !p.uri)) {
-      Alert.alert('Fotos Incompletas', 'Por favor, adicione as 3 fotos (Capa, Lombada e Contracapa) para continuar.');
+    if (photos.some((p) => !p.uri)) {
+      Alert.alert(
+        'Fotos Incompletas',
+        'Por favor, adicione as 3 fotos (Capa, Lombada e Contracapa) para continuar.'
+      );
       return;
     }
 
     setUploading(true);
     setUploadStepText('Enviando fotos das 3 faces...');
     const uploadedUrls = [];
-    let suggestedCondition = null;
-    let aiJustification = '';
 
     try {
-      // Faz o upload sequencial das 3 imagens para o Supabase Storage
       for (let i = 0; i < photos.length; i++) {
         setUploadStepText(`Enviando foto ${i + 1} de 3...`);
         const filename = `cover_${Date.now()}_${i}.jpg`;
         const base64 = await FileSystem.readAsStringAsync(photos[i].uri, { encoding: 'base64' });
 
-        const { data, error } = await supabase.storage
+        const { error } = await supabase.storage
           .from('book-covers')
           .upload(filename, decode(base64), { contentType: 'image/jpeg' });
 
@@ -105,7 +105,6 @@ export default function AddBookPhotoScreen({ navigation }) {
           uploadedUrls.push(urlData.publicUrl);
         }
       }
-
     } catch (err) {
       console.log('Upload error:', err);
       Alert.alert('Erro no Upload', 'Não foi possível enviar as fotos. Tente novamente.');
@@ -116,134 +115,185 @@ export default function AddBookPhotoScreen({ navigation }) {
     setUploading(false);
     const finalCoverString = uploadedUrls.join(',');
 
-    // Navega IMEDIATAMENTE para a tela de detalhes sem fazer o usuário esperar a IA
     navigation.navigate('AddListingDetails', {
       coverUrl: finalCoverString,
       fotosUrls: uploadedUrls,
     });
   };
 
+  const filledCount = photos.filter((p) => p.uri).length;
+
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Feather name="arrow-left" size={24} color="#333" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Fotos do Livro</Text>
-        <View style={{ width: 24 }} />
-      </View>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <AppHeader
+        title="Fotos do Livro"
+        subtitle="Passo 1 de 2"
+        onBack={() => navigation.goBack()}
+      />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>MOSTRE OS DETALHES</Text>
-        <Text style={styles.subtitle}>
-          Fotos reais de todos os ângulos aumentam a confiança e ajudam a fechar negócio mais rápido.
-        </Text>
+        <PaperCard variant="tintBlue" padding={SPACING.md} style={styles.introCard}>
+          <View style={styles.introTop}>
+            <Text style={styles.title}>Mostre os detalhes do exemplar</Text>
+            <StatusBadge
+              label={`${filledCount}/3 fotos`}
+              tone={filledCount === 3 ? 'secondary' : 'primary'}
+            />
+          </View>
+          <Text style={styles.subtitle}>
+            Fotos reais de todos os ângulos aumentam a confiança e permitem a avaliação automática de conservação.
+          </Text>
+        </PaperCard>
 
         {photos.map((item, index) => (
-          <TouchableOpacity
+          <Pressable
             key={item.id}
-            style={styles.photoSlot}
+            style={({ pressed }) => [
+              styles.photoSlot,
+              item.uri && styles.photoSlotFilled,
+              pressed && { opacity: 0.88 },
+            ]}
             onPress={() => handleSelectPhoto(index)}
-            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={`Selecionar foto ${item.label}`}
           >
             {item.uri ? (
               <Image source={{ uri: item.uri }} style={styles.photoPreview} resizeMode="cover" />
             ) : (
               <View style={styles.photoPlaceholder}>
-                <Feather name="camera" size={32} color="#9E9E9E" />
+                <AppIcon name="camera-outline" size={26} color={COLORS.primary} />
               </View>
             )}
+
             <View style={styles.photoInfo}>
               <Text style={styles.photoLabel}>{item.label}</Text>
               <Text style={styles.photoDesc}>{item.desc}</Text>
             </View>
-            <Feather name={item.uri ? "edit-2" : "plus-circle"} size={24} color={item.uri ? "#43A047" : "#1E88E5"} />
-          </TouchableOpacity>
+
+            <View style={[styles.slotActionIcon, item.uri && styles.slotActionDone]}>
+              <AppIcon
+                name={item.uri ? 'checkmark' : 'add'}
+                size={20}
+                color={item.uri ? COLORS.secondary : COLORS.primary}
+              />
+            </View>
+          </Pressable>
         ))}
 
-        <TouchableOpacity
-          style={[styles.primaryButton, (photos.some(p => !p.uri) || uploading) && styles.buttonDisabled]}
+        <AppButton
+          title={uploading ? uploadStepText || 'Enviando fotos...' : 'Avançar para Detalhes'}
+          iconRight="arrow-forward"
           onPress={handleContinue}
-          disabled={photos.some(p => !p.uri) || uploading}
-          activeOpacity={0.8}
-        >
-          {uploading ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <ActivityIndicator color="#FFF" size="small" />
-              <Text style={styles.primaryButtonText}>{uploadStepText || 'Enviando fotos...'}</Text>
-            </View>
-          ) : (
-            <Text style={styles.primaryButtonText}>Avançar para Detalhes</Text>
-          )}
-        </TouchableOpacity>
+          loading={uploading}
+          disabled={photos.some((p) => !p.uri)}
+          style={{ marginTop: SPACING.sm }}
+        />
       </ScrollView>
 
-      {/* Modal Visual de Envio das Fotos */}
-      {uploading && (
+      {uploading ? (
         <View style={styles.loadingOverlay}>
-          <View style={styles.loadingCard}>
-            <ActivityIndicator size="large" color="#1E88E5" style={{ marginBottom: 16 }} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-              <Feather name="upload-cloud" size={20} color="#1E88E5" />
+          <PaperCard variant="elevated" padding={SPACING.xl} style={styles.loadingCard}>
+            <ActivityIndicator size="large" color={COLORS.primary} style={{ marginBottom: 14 }} />
+            <View style={styles.loadingTitleRow}>
+              <AppIcon name="cloud-upload-outline" size={20} color={COLORS.primary} />
               <Text style={styles.loadingTitle}>Salvando Fotos...</Text>
             </View>
             <Text style={styles.loadingSubtitle}>
               {uploadStepText || 'Enviando imagens para o servidor'}
             </Text>
-          </View>
+          </PaperCard>
         </View>
-      )}
+      ) : null}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F5F5F6' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 16 },
-  headerTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 18, color: '#333' },
-  content: { paddingHorizontal: 24, paddingBottom: 40, paddingTop: 12 },
-  title: { fontFamily: 'Nunito_700Bold', fontSize: 20, color: '#1E88E5', marginBottom: 6 },
-  subtitle: { fontFamily: 'Inter_400Regular', fontSize: 14, color: '#666', lineHeight: 20, marginBottom: 24 },
-  photoSlot: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF', borderRadius: 12, padding: 12, marginBottom: 16, borderWidth: 1, borderColor: '#E0E0E0' },
-  photoPreview: { width: 70, height: 90, borderRadius: 8, backgroundColor: '#E0E0E0' },
-  photoPlaceholder: { width: 70, height: 90, borderRadius: 8, backgroundColor: '#F5F5F6', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#E0E0E0', borderStyle: 'dashed' },
-  photoInfo: { flex: 1, marginLeft: 16 },
-  photoLabel: { fontFamily: 'Nunito_700Bold', fontSize: 16, color: '#333', marginBottom: 4 },
-  photoDesc: { fontFamily: 'Inter_400Regular', fontSize: 13, color: '#666' },
-  primaryButton: { backgroundColor: '#1E88E5', height: 52, borderRadius: 26, justifyContent: 'center', alignItems: 'center', marginTop: 16 },
-  buttonDisabled: { backgroundColor: '#90CAF9' },
-  primaryButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: COLORS.background },
+  content: { paddingHorizontal: SPACING.md, paddingBottom: 40, paddingTop: SPACING.xs, gap: 12 },
+  introCard: { marginBottom: 4 },
+  introTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 6,
+  },
+  title: { fontFamily: FONTS.display, fontSize: 18, color: COLORS.text, flex: 1 },
+  subtitle: { fontFamily: FONTS.regular, fontSize: 13, color: COLORS.subtitle, lineHeight: 20 },
+  photoSlot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderRadius: RADII.lg,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    ...SHADOWS.paper,
+  },
+  photoSlotFilled: {
+    borderColor: '#BEE3C9',
+  },
+  photoPreview: {
+    width: 68,
+    height: 90,
+    borderRadius: RADII.sm,
+    backgroundColor: COLORS.surfaceMuted,
+  },
+  photoPlaceholder: {
+    width: 68,
+    height: 90,
+    borderRadius: RADII.sm,
+    backgroundColor: COLORS.primaryLight,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: '#C6DCFA',
+    borderStyle: 'dashed',
+  },
+  photoInfo: { flex: 1, marginLeft: 14, paddingRight: 8 },
+  photoLabel: { fontFamily: FONTS.title, fontSize: 15, color: COLORS.text, marginBottom: 3 },
+  photoDesc: { fontFamily: FONTS.regular, fontSize: 12, color: COLORS.subtitle, lineHeight: 17 },
+  slotActionIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: RADII.pill,
+    backgroundColor: COLORS.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  slotActionDone: {
+    backgroundColor: COLORS.secondaryLight,
+  },
   loadingOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    backgroundColor: COLORS.scrim,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 24,
     zIndex: 999,
   },
   loadingCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 24,
     alignItems: 'center',
     width: '100%',
     maxWidth: 320,
-    elevation: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
+  },
+  loadingTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 6,
   },
   loadingTitle: {
-    fontFamily: 'Nunito_700Bold',
+    fontFamily: FONTS.display,
     fontSize: 18,
-    color: '#212121',
+    color: COLORS.text,
   },
   loadingSubtitle: {
-    fontFamily: 'Inter_400Regular',
+    fontFamily: FONTS.regular,
     fontSize: 13,
-    color: '#666',
+    color: COLORS.subtitle,
     textAlign: 'center',
-    lineHeight: 18,
+    lineHeight: 19,
   },
 });

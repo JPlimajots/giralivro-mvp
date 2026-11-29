@@ -3,24 +3,39 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
-  TextInput,
   ScrollView,
   Switch,
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { supabase } from '../services/supabase';
-import { api } from '../services/api';
+import { COLORS, FONTS, RADII, SPACING } from '../constants/theme';
+import {
+  AppHeader,
+  AppIcon,
+  PaperCard,
+  AppInput,
+  AppButton,
+  Chip,
+  StatusBadge,
+} from '../components/ui';
+
+const CATEGORIES = [
+  'Fantasia', 'Ficção Histórica', 'Terror', 'Humor', 'Literatura',
+  'Magia', 'Mistério e Detetive', 'Teatro', 'Poesia',
+  'Romance', 'Ficção Científica', 'Contos', 'Suspense',
+  'Jovem Adulto', 'Outros',
+];
 
 export default function AddListingDetailsScreen({ navigation, route }) {
   const {
     coverUrl = 'https://covers.openlibrary.org/b/id/153253-M.jpg',
     fotosUrls = [],
     suggestedCondition: initialSuggestedCondition,
-    aiJustification: initialAiJustification
+    aiJustification: initialAiJustification,
   } = route.params || {};
 
   const [isbn, setIsbn] = useState('');
@@ -35,21 +50,19 @@ export default function AddListingDetailsScreen({ navigation, route }) {
   const [isDonation, setIsDonation] = useState(false);
   const [price, setPrice] = useState('');
 
-  // Preço de referência original da Amazon obtido via Vercel
   const [amazonPrice, setAmazonPrice] = useState(null);
   const [amazonUrl, setAmazonUrl] = useState('');
   const [loadingAmazonPrice, setLoadingAmazonPrice] = useState(false);
 
-  // Estado de conservação: travado enquanto a IA avalia em background
-  const [analyzingAi, setAnalyzingAi] = useState(fotosUrls && fotosUrls.length > 0 && !initialSuggestedCondition);
+  const [analyzingAi, setAnalyzingAi] = useState(
+    fotosUrls && fotosUrls.length > 0 && !initialSuggestedCondition
+  );
   const [condition, setCondition] = useState(initialSuggestedCondition || null);
   const [conditionOrigin, setConditionOrigin] = useState(initialSuggestedCondition ? 'IA' : 'MANUAL');
   const [aiJustification, setAiJustification] = useState(initialAiJustification || '');
   const [publishing, setPublishing] = useState(false);
 
-  // Executa avaliação por IA em background sem bloquear a navegação do usuário
   useEffect(() => {
-    // Se não há fotos ou já temos condição sugerida, não executa
     if (!fotosUrls || fotosUrls.length === 0 || initialSuggestedCondition) {
       if (!initialSuggestedCondition && !condition) {
         setCondition('Excelente');
@@ -67,16 +80,10 @@ export default function AddListingDetailsScreen({ navigation, route }) {
           url: url,
         }));
 
-        console.log('Iniciando avaliação por IA em background...', fotosUrlsPayload);
-
         const vercelVisionUrl = process.env.EXPO_PUBLIC_VISION_API_URL;
         const apiKey = process.env.EXPO_PUBLIC_VISION_API_KEY || process.env.EXPO_PUBLIC_API_KEY;
-        if (!vercelVisionUrl) {
-          console.warn('EXPO_PUBLIC_VISION_API_URL não configurada.');
-          return;
-        }
+        if (!vercelVisionUrl) return;
 
-        console.log('[Vercel Vision] POST ->', vercelVisionUrl);
         const response = await fetch(vercelVisionUrl, {
           method: 'POST',
           headers: {
@@ -87,10 +94,7 @@ export default function AddListingDetailsScreen({ navigation, route }) {
         });
 
         const rawText = await response.text();
-        console.log('[Vercel Vision] status', response.status, rawText);
-        if (!response.ok) {
-          throw new Error(`Vercel ${response.status}: ${rawText}`);
-        }
+        if (!response.ok) throw new Error(`Vercel ${response.status}: ${rawText}`);
         const aiData = JSON.parse(rawText);
 
         if (isMounted && aiData) {
@@ -108,12 +112,12 @@ export default function AddListingDetailsScreen({ navigation, route }) {
         console.log('[IA Background] Erro:', err?.message || err);
         if (isMounted) {
           setCondition('Bom');
-          setAiJustification(`Não foi possível avaliar via IA (${err?.message || 'erro'}). Selecione a condição manualmente.`);
+          setAiJustification(
+            `Não foi possível avaliar via IA (${err?.message || 'erro'}). Selecione a condição manualmente.`
+          );
         }
       } finally {
-        if (isMounted) {
-          setAnalyzingAi(false);
-        }
+        if (isMounted) setAnalyzingAi(false);
       }
     };
 
@@ -122,14 +126,6 @@ export default function AddListingDetailsScreen({ navigation, route }) {
       isMounted = false;
     };
   }, [coverUrl]);
-
-  // 1. Lista de Gêneros Traduzida para PT-BR
-  const CATEGORIES = [
-    'Fantasia', 'Ficção Histórica', 'Terror', 'Humor', 'Literatura',
-    'Magia', 'Mistério e Detetive', 'Teatro', 'Poesia',
-    'Romance', 'Ficção Científica', 'Contos', 'Suspense',
-    'Jovem Adulto', 'Outros'
-  ];
 
   const handleLookupIsbn = async () => {
     if (!isbn.trim()) {
@@ -140,7 +136,6 @@ export default function AddListingDetailsScreen({ navigation, route }) {
     setSearchingIsbn(true);
     try {
       const cleanIsbn = isbn.replace(/\D/g, '');
-
       const res = await fetch(`https://openlibrary.org/search.json?q=${cleanIsbn}`);
       const data = await res.json();
 
@@ -152,32 +147,21 @@ export default function AddListingDetailsScreen({ navigation, route }) {
         setTitle(fetchedTitle);
         setAuthor(fetchedAuthor);
 
-        // 1. Tenta pegar os assuntos da busca rápida (subject sem 's')
         let fetchedSubjects = bookData.subject || [];
-
-        // 2. DEEP FETCH: Se vier vazio, mas temos a chave da Obra, fazemos uma busca profunda!
         if (fetchedSubjects.length === 0 && bookData.key) {
           try {
             const workRes = await fetch(`https://openlibrary.org${bookData.key}.json`);
             const workData = await workRes.json();
-            // Na API detalhada, o campo chama-se 'subjects' (com 's')
-            if (workData.subjects) {
-              fetchedSubjects = workData.subjects;
-            }
-          } catch (e) {
-            console.log("Erro no Deep Fetch:", e);
-          }
+            if (workData.subjects) fetchedSubjects = workData.subjects;
+          } catch (e) {}
         }
 
         if (fetchedSubjects.length > 0) {
           const subStr = fetchedSubjects
-            .map(s => typeof s === 'string' ? s : s.name || s.value || '')
+            .map((s) => (typeof s === 'string' ? s : s.name || s.value || ''))
             .join(' ')
             .toLowerCase();
 
-          console.log("🛠️ Assuntos Encontrados (Deep Fetch):", subStr);
-
-          // Dicionário de mapeamento com palavras-chave
           const genreMappings = [
             { keys: ['science fiction', 'sci-fi', 'cyberpunk'], genre: 'Ficção Científica' },
             { keys: ['fantasy', 'magic'], genre: 'Fantasia' },
@@ -191,15 +175,13 @@ export default function AddListingDetailsScreen({ navigation, route }) {
             { keys: ['short stories'], genre: 'Contos' },
             { keys: ['thriller', 'suspense'], genre: 'Suspense' },
             { keys: ['young adult', 'juvenile'], genre: 'Jovem Adulto' },
-            { keys: ['literature', 'fiction'], genre: 'Literatura' }
+            { keys: ['literature', 'fiction'], genre: 'Literatura' },
           ];
 
           let bestMatch = 'Outros';
-          let earliestIndex = Infinity; // Começa no infinito
-
-          // Procura qual palavra-chave aparece PRIMEIRO no texto da API
-          genreMappings.forEach(mapping => {
-            mapping.keys.forEach(keyword => {
+          let earliestIndex = Infinity;
+          genreMappings.forEach((mapping) => {
+            mapping.keys.forEach((keyword) => {
               const idx = subStr.indexOf(keyword);
               if (idx !== -1 && idx < earliestIndex) {
                 earliestIndex = idx;
@@ -207,22 +189,27 @@ export default function AddListingDetailsScreen({ navigation, route }) {
               }
             });
           });
-
           setGenre(bestMatch);
         } else {
-          console.log("🛠️ Nenhum assunto encontrado.");
           setGenre('Outros');
         }
 
-        // Busca o preço novo de referência da Amazon via Vercel Serverless
         fetchAmazonPrice(cleanIsbn);
-
-        Alert.alert('Obra Encontrada!', `Preenchemos automaticamente: "${fetchedTitle}" por ${fetchedAuthor}`);
+        Alert.alert(
+          'Obra Encontrada!',
+          `Preenchemos automaticamente: "${fetchedTitle}" por ${fetchedAuthor}`
+        );
       } else {
-        Alert.alert('ISBN não encontrado', 'Não encontramos este ISBN na base pública. Preencha o título e autor manualmente.');
+        Alert.alert(
+          'ISBN não encontrado',
+          'Não encontramos este ISBN na base pública. Preencha o título e autor manualmente.'
+        );
       }
     } catch (err) {
-      Alert.alert('Erro de Conexão', 'Não foi possível buscar os metadados do ISBN. Preencha manualmente.');
+      Alert.alert(
+        'Erro de Conexão',
+        'Não foi possível buscar os metadados do ISBN. Preencha manualmente.'
+      );
     } finally {
       setSearchingIsbn(false);
     }
@@ -235,26 +222,19 @@ export default function AddListingDetailsScreen({ navigation, route }) {
 
       setLoadingAmazonPrice(true);
       const vercelBase = visionEnv.replace(/\/api\/avaliar-condicao$/, '');
-
-      const amazonEndpoint = `${vercelBase}/api/preco-amazon?isbn=${cleanIsbn}`;
-      console.log('[Vercel Amazon Price] GET ->', amazonEndpoint);
-
-      const res = await fetch(amazonEndpoint);
+      const res = await fetch(`${vercelBase}/api/preco-amazon?isbn=${cleanIsbn}`);
       if (res.ok) {
         const data = await res.json();
         if (data.success && data.amazon_price) {
           setAmazonPrice(data.amazon_price);
           setAmazonUrl(data.amazon_url || `https://www.amazon.com.br/dp/${cleanIsbn}`);
-          
-          // Se o usuário ainda não digitou preço e a venda estiver ativa, sugere ~50%
           if (!price) {
-            const suggested = (data.amazon_price * 0.5).toFixed(2);
-            setPrice(suggested);
+            setPrice((data.amazon_price * 0.5).toFixed(2));
           }
         }
       }
     } catch (e) {
-      console.log('[Vercel Amazon Price] Falha ao consultar preço de referência:', e?.message || e);
+      console.log('[Vercel Amazon Price] Falha:', e?.message || e);
     } finally {
       setLoadingAmazonPrice(false);
     }
@@ -265,34 +245,20 @@ export default function AddListingDetailsScreen({ navigation, route }) {
       Alert.alert('Campos Obrigatórios', 'Preencha o título e autor do livro.');
       return;
     }
-
     if (!genre) {
       Alert.alert('Campos Obrigatórios', 'Selecione o gênero principal do livro.');
       return;
     }
-
     if (!isTrade && !isSale && !isDonation) {
       Alert.alert('Modalidade', 'Selecione ao menos uma modalidade (Troca, Venda ou Doação).');
       return;
     }
 
     let dbModality = 'TROCA';
-    if (isDonation) {
-      dbModality = 'DOACAO';
-    } else if (isSale && isTrade) {
-      dbModality = 'VENDA OU TROCA';
-    } else if (isSale) {
-      dbModality = 'VENDA';
-    } else if (isTrade) {
-      dbModality = 'TROCA';
-    }
-
-    const conditionMap = {
-      'Novo': 'NOVO',
-      'Excelente': 'EXCELENTE',
-      'Com marcas': 'COM_MARCAS'
-    };
-    const dbCondition = conditionMap[condition];
+    if (isDonation) dbModality = 'DOACAO';
+    else if (isSale && isTrade) dbModality = 'VENDA OU TROCA';
+    else if (isSale) dbModality = 'VENDA';
+    else if (isTrade) dbModality = 'TROCA';
 
     setPublishing(true);
     try {
@@ -317,15 +283,14 @@ export default function AddListingDetailsScreen({ navigation, route }) {
             title: title.trim(),
             author: author.trim(),
             cover_image_url: coverUrl,
-            genre: genre, // Salva em PT-BR no Supabase
+            genre: genre,
             amazon_price: amazonPrice || null,
-            amazon_url: amazonUrl || null
+            amazon_url: amazonUrl || null,
           })
           .select()
           .single();
 
         if (bookErr) {
-          // Se as colunas opcionais amazon_price/amazon_url ainda não existirem no Supabase, tenta insert padrão
           const { data: fallbackBook, error: fallbackErr } = await supabase
             .from('books')
             .insert({
@@ -333,11 +298,10 @@ export default function AddListingDetailsScreen({ navigation, route }) {
               title: title.trim(),
               author: author.trim(),
               cover_image_url: coverUrl,
-              genre: genre
+              genre: genre,
             })
             .select()
             .single();
-
           if (fallbackErr) throw fallbackErr;
           bookId = fallbackBook.id;
         } else {
@@ -345,19 +309,17 @@ export default function AddListingDetailsScreen({ navigation, route }) {
         }
       }
 
-      const { error: listingErr } = await supabase
-        .from('listings')
-        .insert({
-          user_id: user.id,
-          book_id: bookId,
-          transaction_type: dbModality,
-          condition: condition,
-          condition_origin: conditionOrigin,
-          condition_ai_justification: aiJustification || null,
-          price: isSale && price ? parseFloat(price) : null,
-          observations: description,
-          status: 'ATIVO',
-        });
+      const { error: listingErr } = await supabase.from('listings').insert({
+        user_id: user.id,
+        book_id: bookId,
+        transaction_type: dbModality,
+        condition: condition,
+        condition_origin: conditionOrigin,
+        condition_ai_justification: aiJustification || null,
+        price: isSale && price ? parseFloat(price) : null,
+        observations: description,
+        status: 'ATIVO',
+      });
 
       if (listingErr) throw listingErr;
 
@@ -374,223 +336,352 @@ export default function AddListingDetailsScreen({ navigation, route }) {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Feather name="arrow-left" size={24} color="#333" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Configurar Anúncio</Text>
-        <View style={{ width: 24 }} />
-      </View>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <AppHeader
+        title="Configurar Anúncio"
+        subtitle="Passo 2 de 2"
+        onBack={() => navigation.goBack()}
+      />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.label}>Buscar metadados por ISBN (Open Library)</Text>
-        <View style={styles.isbnRow}>
-          <TextInput
-            style={styles.isbnInput}
-            placeholder="Ex: 9780451524935"
-            placeholderTextColor="#9E9E9E"
-            value={isbn}
-            onChangeText={setIsbn}
-            keyboardType="numeric"
-          />
-          <TouchableOpacity style={styles.isbnButton} onPress={handleLookupIsbn} disabled={searchingIsbn}>
-            {searchingIsbn ? (
-              <ActivityIndicator color="#FFF" />
-            ) : (
-              <Text style={styles.isbnButtonText}>Buscar</Text>
-            )}
-          </TouchableOpacity>
-        </View>
-
-        <Text style={styles.label}>Título da Obra *</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Ex: Dom Casmurro"
-          placeholderTextColor="#9E9E9E"
-          value={title}
-          onChangeText={setTitle}
-        />
-
-        <Text style={styles.label}>Autor(a) *</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Ex: Machado de Assis"
-          placeholderTextColor="#9E9E9E"
-          value={author}
-          onChangeText={setAuthor}
-        />
-
-        <Text style={styles.sectionHeader}>Gênero Principal *</Text>
-        <View style={styles.genreContainer}>
-          {CATEGORIES.map((cat) => (
-            <TouchableOpacity
-              key={cat}
-              style={[styles.genreChip, genre === cat && styles.genreChipActive]}
-              onPress={() => setGenre(cat)}
-            >
-              <Text style={[styles.genreChipText, genre === cat && styles.genreChipTextActive]}>
-                {cat}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <Text style={styles.sectionHeader}>Modalidades de Negociação</Text>
-        <View style={styles.switchRow}>
-          <Text style={styles.switchLabel}>Disponível para Troca</Text>
-          <Switch value={isTrade} onValueChange={setIsTrade} trackColor={{ true: '#1E88E5' }} />
-        </View>
-
-        <View style={styles.switchRow}>
-          <Text style={styles.switchLabel}>Disponível para Venda</Text>
-          <Switch value={isSale} onValueChange={setIsSale} trackColor={{ true: '#1E88E5' }} />
-        </View>
-
-        {isSale && (
-          <View style={{ marginBottom: 12 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text style={styles.label}>Preço de Venda (R$)</Text>
-              {loadingAmazonPrice && (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <ActivityIndicator size="small" color="#E65100" />
-                  <Text style={{ fontSize: 11, color: '#E65100', fontFamily: 'Inter_400Regular' }}>Consultando Amazon...</Text>
-                </View>
-              )}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          {/* Busca por ISBN */}
+          <PaperCard variant="default" padding={SPACING.md}>
+            <Text style={styles.sectionHeader}>Identificação do Livro</Text>
+            <View style={styles.isbnRow}>
+              <View style={{ flex: 1 }}>
+                <AppInput
+                  label="Buscar metadados por ISBN"
+                  placeholder="Ex: 9780451524935"
+                  icon="barcode-outline"
+                  value={isbn}
+                  onChangeText={setIsbn}
+                  keyboardType="numeric"
+                  containerStyle={{ marginBottom: 0 }}
+                />
+              </View>
+              <AppButton
+                title="Buscar"
+                size="md"
+                onPress={handleLookupIsbn}
+                loading={searchingIsbn}
+                style={styles.isbnBtn}
+              />
             </View>
 
-            {amazonPrice && (
-              <View style={{ backgroundColor: '#FFF3E0', padding: 10, borderRadius: 8, marginBottom: 8, borderWidth: 1, borderColor: '#FFE0B2' }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={{ fontSize: 12, fontFamily: 'Inter_600SemiBold', color: '#E65100' }}>
-                    🏷️ Novo na Amazon: R$ {amazonPrice.toFixed(2).replace('.', ',')}
-                  </Text>
-                  <Text style={{ fontSize: 11, fontFamily: 'Inter_400Regular', color: '#795548' }}>
-                    Sugerido: ~50%
-                  </Text>
-                </View>
-                <Text style={{ fontSize: 11, color: '#757575', marginTop: 3 }}>
-                  Preço de referência do exemplar físico novo.
+            <View style={{ marginTop: SPACING.md }}>
+              <AppInput
+                label="Título da Obra *"
+                placeholder="Ex: Dom Casmurro"
+                value={title}
+                onChangeText={setTitle}
+              />
+              <AppInput
+                label="Autor(a) *"
+                placeholder="Ex: Machado de Assis"
+                value={author}
+                onChangeText={setAuthor}
+                containerStyle={{ marginBottom: 0 }}
+              />
+            </View>
+          </PaperCard>
+
+          {/* Gênero Principal */}
+          <PaperCard variant="default" padding={SPACING.md}>
+            <Text style={styles.sectionHeader}>Gênero Principal *</Text>
+            <View style={styles.chipsWrap}>
+              {CATEGORIES.map((cat) => (
+                <Chip
+                  key={cat}
+                  label={cat}
+                  selected={genre === cat}
+                  onPress={() => setGenre(cat)}
+                />
+              ))}
+            </View>
+          </PaperCard>
+
+          {/* Modalidades */}
+          <PaperCard variant="default" padding={SPACING.md}>
+            <Text style={styles.sectionHeader}>Modalidades de Negociação</Text>
+
+            <View style={styles.switchRow}>
+              <View style={styles.switchLabelWrap}>
+                <AppIcon name="repeat-outline" size={18} color={COLORS.secondary} />
+                <Text style={styles.switchLabel}>Disponível para Troca</Text>
+              </View>
+              <Switch
+                value={isTrade}
+                onValueChange={setIsTrade}
+                trackColor={{ false: COLORS.borderStrong, true: COLORS.primary }}
+              />
+            </View>
+
+            <View style={styles.switchRow}>
+              <View style={styles.switchLabelWrap}>
+                <AppIcon name="pricetag-outline" size={18} color={COLORS.accent} />
+                <Text style={styles.switchLabel}>Disponível para Venda</Text>
+              </View>
+              <Switch
+                value={isSale}
+                onValueChange={setIsSale}
+                trackColor={{ false: COLORS.borderStrong, true: COLORS.primary }}
+              />
+            </View>
+
+            {isSale ? (
+              <View style={styles.priceSection}>
+                {loadingAmazonPrice ? (
+                  <View style={styles.amazonLoadingRow}>
+                    <ActivityIndicator size="small" color={COLORS.accent} />
+                    <Text style={styles.amazonLoadingText}>Consultando referência Amazon...</Text>
+                  </View>
+                ) : null}
+
+                {amazonPrice ? (
+                  <View style={styles.amazonRefCard}>
+                    <View style={styles.amazonRefTop}>
+                      <View style={styles.amazonRefTitleRow}>
+                        <AppIcon name="pricetag-outline" size={14} color={COLORS.accent} />
+                        <Text style={styles.amazonRefTitle}>
+                          Novo na Amazon: R$ {amazonPrice.toFixed(2).replace('.', ',')}
+                        </Text>
+                      </View>
+                      <StatusBadge label="Sugerido ~50%" tone="accent" />
+                    </View>
+                    <Text style={styles.amazonRefSub}>
+                      Preço de referência do exemplar físico novo.
+                    </Text>
+                  </View>
+                ) : null}
+
+                <AppInput
+                  label="Preço de Venda (R$)"
+                  placeholder="Ex: 25.00"
+                  keyboardType="numeric"
+                  value={price}
+                  onChangeText={setPrice}
+                  containerStyle={{ marginBottom: 4 }}
+                />
+              </View>
+            ) : null}
+
+            <View style={[styles.switchRow, { borderBottomWidth: 0, paddingBottom: 0 }]}>
+              <View style={styles.switchLabelWrap}>
+                <AppIcon name="gift-outline" size={18} color={COLORS.donation} />
+                <Text style={styles.switchLabel}>Disponível para Doação</Text>
+              </View>
+              <Switch
+                value={isDonation}
+                onValueChange={setIsDonation}
+                trackColor={{ false: COLORS.borderStrong, true: COLORS.secondary }}
+              />
+            </View>
+          </PaperCard>
+
+          {/* Estado de Conservação + IA */}
+          <PaperCard variant="default" padding={SPACING.md}>
+            <View style={styles.conditionHeader}>
+              <View style={styles.conditionTitleRow}>
+                <Text style={[styles.sectionHeader, { marginBottom: 0 }]}>
+                  Estado de Conservação
+                </Text>
+                {analyzingAi ? (
+                  <AppIcon name="lock-closed-outline" size={15} color={COLORS.accent} />
+                ) : null}
+              </View>
+
+              {analyzingAi ? (
+                <StatusBadge label="IA Analisando..." tone="accent" />
+              ) : conditionOrigin === 'IA' ? (
+                <StatusBadge label="Sugerido por IA" tone="primary" icon="shield-checkmark-outline" />
+              ) : null}
+            </View>
+
+            {analyzingAi ? (
+              <View style={styles.aiInfoBoxAmber}>
+                <ActivityIndicator size="small" color={COLORS.accent} />
+                <Text style={styles.aiInfoTextAmber}>
+                  Inspecionando as fotos em segundo plano. As opções serão liberadas ao concluir.
                 </Text>
               </View>
-            )}
+            ) : aiJustification ? (
+              <View style={styles.aiInfoBoxBlue}>
+                <AppIcon name="information-circle-outline" size={18} color={COLORS.primary} />
+                <Text style={styles.aiInfoTextBlue}>{aiJustification}</Text>
+              </View>
+            ) : null}
 
-            <TextInput
-              style={styles.input}
-              placeholder="Ex: 25.00"
-              placeholderTextColor="#9E9E9E"
-              keyboardType="numeric"
-              value={price}
-              onChangeText={setPrice}
-            />
-          </View>
-        )}
-
-        <View style={styles.switchRow}>
-          <Text style={styles.switchLabel}>Disponível para Doação</Text>
-          <Switch value={isDonation} onValueChange={setIsDonation} trackColor={{ true: '#43A047' }} />
-        </View>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 20, marginBottom: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Text style={styles.sectionHeader}>Estado de Conservação</Text>
-            {analyzingAi && (
-              <Feather name="lock" size={16} color="#F57C00" style={{ marginLeft: 4 }} />
-            )}
-          </View>
-          {analyzingAi ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF3E0', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, gap: 6 }}>
-              <ActivityIndicator size="small" color="#F57C00" />
-              <Text style={{ fontSize: 11, fontFamily: 'Inter_600SemiBold', color: '#E65100' }}>IA Analisando...</Text>
+            <View style={[styles.chipsWrap, analyzingAi && { opacity: 0.55 }]}>
+              {['Excelente', 'Bom', 'Ruim', 'Péssimo'].map((c) => (
+                <Chip
+                  key={c}
+                  label={c}
+                  selected={condition === c}
+                  disabled={analyzingAi}
+                  onPress={() => {
+                    if (analyzingAi) return;
+                    setCondition(c);
+                    setConditionOrigin('MANUAL');
+                  }}
+                />
+              ))}
             </View>
-          ) : conditionOrigin === 'IA' ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#E3F2FD', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, gap: 4 }}>
-              <MaterialCommunityIcons name="creation" size={14} color="#1E88E5" />
-              <Text style={{ fontSize: 11, fontFamily: 'Inter_600SemiBold', color: '#1E88E5' }}>Sugerido por IA</Text>
-            </View>
-          ) : null}
-        </View>
+          </PaperCard>
 
-        {analyzingAi ? (
-          <View style={{ backgroundColor: '#FFF8E1', padding: 12, borderRadius: 8, marginBottom: 14, borderWidth: 1, borderColor: '#FFE082' }}>
-            <Text style={{ fontSize: 12, fontFamily: 'Inter_400Regular', color: '#B78103', lineHeight: 17 }}>
-              ⏳ A Inteligência Artificial está inspecionando as fotos do exemplar em segundo plano. As opções serão liberadas automaticamente assim que a análise for concluída.
-            </Text>
-          </View>
-        ) : aiJustification ? (
-          <View style={{ backgroundColor: '#F0F7FF', padding: 12, borderRadius: 8, marginBottom: 14, borderWidth: 1, borderColor: '#BBDEFB' }}>
-            <Text style={{ fontSize: 12, fontFamily: 'Inter_400Regular', color: '#1565C0', lineHeight: 17 }}>
-              💡 {aiJustification}
-            </Text>
-          </View>
-        ) : null}
-
-        <View style={[styles.conditionRow, analyzingAi && { opacity: 0.5 }]}>
-          {['Excelente', 'Bom', 'Ruim', 'Péssimo'].map((c) => (
-            <TouchableOpacity
-              key={c}
-              style={[
-                styles.conditionChip,
-                condition === c && styles.conditionChipActive,
-                analyzingAi && { backgroundColor: '#ECEFF1', borderColor: '#CFD8DC' }
-              ]}
-              onPress={() => {
-                if (analyzingAi) return;
-                setCondition(c);
-                setConditionOrigin('MANUAL');
-              }}
-              disabled={analyzingAi}
-              accessibilityLabel={`Condição ${c}`}
-            >
-              <Text style={[styles.conditionChipText, condition === c && styles.conditionChipTextActive]}>
-                {c}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <TouchableOpacity
-          style={[styles.primaryButton, publishing && styles.buttonDisabled]}
-          onPress={handlePublish}
-          disabled={publishing}
-          activeOpacity={0.8}
-        >
-          {publishing ? (
-            <ActivityIndicator color="#FFF" />
-          ) : (
-            <Text style={styles.primaryButtonText}>Publicar Anúncio</Text>
-          )}
-        </TouchableOpacity>
-      </ScrollView>
+          <AppButton
+            title="Publicar Anúncio"
+            variant="secondary"
+            icon="checkmark-circle-outline"
+            onPress={handlePublish}
+            loading={publishing}
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F5F5F6' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, paddingVertical: 16 },
-  headerTitle: { fontFamily: 'Inter_600SemiBold', fontSize: 18, color: '#333' },
-  content: { paddingHorizontal: 24, paddingBottom: 40 },
-  label: { fontFamily: 'Inter_600SemiBold', fontSize: 14, color: '#333', marginBottom: 6, marginTop: 12 },
-  input: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E0E0E0', borderRadius: 8, paddingHorizontal: 14, height: 48, fontFamily: 'Inter_400Regular', fontSize: 15 },
-  isbnRow: { flexDirection: 'row', gap: 8 },
-  isbnInput: { flex: 1, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E0E0E0', borderRadius: 8, paddingHorizontal: 14, height: 48, fontFamily: 'Inter_400Regular', fontSize: 15 },
-  isbnButton: { backgroundColor: '#1E88E5', paddingHorizontal: 18, borderRadius: 8, justifyContent: 'center', alignItems: 'center' },
-  isbnButtonText: { fontFamily: 'Inter_600SemiBold', color: '#FFF', fontSize: 14 },
-  sectionHeader: { fontFamily: 'Nunito_700Bold', fontSize: 16, color: '#333', marginTop: 20, marginBottom: 12 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#FFFFFF', padding: 14, borderRadius: 8, borderWidth: 1, borderColor: '#E0E0E0', marginBottom: 10 },
-  switchLabel: { fontFamily: 'Inter_400Regular', fontSize: 15, color: '#333' },
-  conditionRow: { flexDirection: 'row', gap: 10, marginBottom: 28 },
-  conditionChip: { flex: 1, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E0E0E0', paddingVertical: 12, borderRadius: 8, alignItems: 'center' },
-  conditionChipActive: { backgroundColor: '#1E88E5', borderColor: '#1E88E5' },
-  conditionChipText: { fontFamily: 'Inter_600SemiBold', fontSize: 14, color: '#666' },
-  conditionChipTextActive: { color: '#FFF' },
-  primaryButton: { backgroundColor: '#43A047', height: 52, borderRadius: 26, justifyContent: 'center', alignItems: 'center', marginTop: 10 },
-  buttonDisabled: { backgroundColor: '#A5D6A7' },
-  primaryButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: '#FFFFFF' },
-  genreContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 20 },
-  genreChip: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E0E0E0', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 20 },
-  genreChipActive: { backgroundColor: '#1E88E5', borderColor: '#1E88E5' },
-  genreChipText: { fontFamily: 'Inter_400Regular', fontSize: 14, color: '#666' },
-  genreChipTextActive: { color: '#FFF', fontFamily: 'Inter_600SemiBold' },
+  container: { flex: 1, backgroundColor: COLORS.background },
+  content: { paddingHorizontal: SPACING.md, paddingBottom: 44, paddingTop: SPACING.xs, gap: 14 },
+  sectionHeader: {
+    fontFamily: FONTS.title,
+    fontSize: 16,
+    color: COLORS.text,
+    marginBottom: 12,
+  },
+  isbnRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 8,
+  },
+  isbnBtn: {
+    minHeight: 50,
+    borderRadius: RADII.md,
+    paddingHorizontal: 16,
+  },
+  chipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  switchLabelWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  switchLabel: {
+    fontFamily: FONTS.medium,
+    fontSize: 14,
+    color: COLORS.text,
+  },
+  priceSection: {
+    paddingTop: 12,
+    paddingBottom: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  amazonLoadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 8,
+  },
+  amazonLoadingText: {
+    fontFamily: FONTS.medium,
+    fontSize: 12,
+    color: COLORS.accent,
+  },
+  amazonRefCard: {
+    backgroundColor: COLORS.surfaceTintAmber,
+    borderWidth: 1,
+    borderColor: '#F5DFAA',
+    borderRadius: RADII.md,
+    padding: 12,
+    marginBottom: 12,
+  },
+  amazonRefTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  amazonRefTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    flex: 1,
+  },
+  amazonRefTitle: {
+    fontFamily: FONTS.semibold,
+    fontSize: 12,
+    color: COLORS.accent,
+    fontVariant: ['tabular-nums'],
+  },
+  amazonRefSub: {
+    fontFamily: FONTS.regular,
+    fontSize: 11,
+    color: COLORS.subtitle,
+    marginTop: 4,
+  },
+  conditionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+    gap: 8,
+  },
+  conditionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  aiInfoBoxAmber: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: COLORS.surfaceTintAmber,
+    borderWidth: 1,
+    borderColor: '#F5DFAA',
+    borderRadius: RADII.md,
+    padding: 12,
+    marginBottom: 12,
+  },
+  aiInfoTextAmber: {
+    flex: 1,
+    fontFamily: FONTS.regular,
+    fontSize: 12,
+    color: COLORS.accent,
+    lineHeight: 18,
+  },
+  aiInfoBoxBlue: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    backgroundColor: COLORS.surfaceTintBlue,
+    borderWidth: 1,
+    borderColor: '#D6E4FA',
+    borderRadius: RADII.md,
+    padding: 12,
+    marginBottom: 12,
+  },
+  aiInfoTextBlue: {
+    flex: 1,
+    fontFamily: FONTS.regular,
+    fontSize: 12,
+    color: COLORS.primary,
+    lineHeight: 18,
+  },
 });

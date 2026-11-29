@@ -3,16 +3,26 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   ScrollView,
-  TextInput,
   ActivityIndicator,
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Feather } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { fetchAddressByCep } from '../services/viacep';
+import { COLORS, FONTS, RADII, SHADOWS, SPACING } from '../constants/theme';
+import { AppIcon, PaperCard, AppInput, AppButton, Chip } from '../components/ui';
+
+const GENRES = [
+  'Ficção',
+  'Fantasia',
+  'Romance',
+  'Biografia',
+  'Terror',
+  'Mistério',
+  'Sci-Fi',
+];
 
 export default function LocationInterestScreen({ navigation, route }) {
   const { selectedObjectives = [] } = route.params || {};
@@ -21,16 +31,6 @@ export default function LocationInterestScreen({ navigation, route }) {
   const [loadingCep, setLoadingCep] = useState(false);
   const [selectedGenres, setSelectedGenres] = useState([]);
   const [gpsCoords, setGpsCoords] = useState(null);
-
-  const genres = [
-    'Ficção',
-    'Fantasia',
-    'Romance',
-    'Biografia',
-    'Terror',
-    'Mistério',
-    'Sci-Fi',
-  ];
 
   const handleCepChange = async (text) => {
     setCep(text);
@@ -52,9 +52,7 @@ export default function LocationInterestScreen({ navigation, route }) {
   const handleUseCurrentLocation = async () => {
     setLoadingCep(true);
     try {
-      // Solicita permissão nativa de GPS no dispositivo/Expo Go
       const { status } = await Location.requestForegroundPermissionsAsync();
-      
       if (status !== 'granted') {
         Alert.alert(
           'Permissão Negada',
@@ -64,7 +62,6 @@ export default function LocationInterestScreen({ navigation, route }) {
         return;
       }
 
-      // Obtém as coordenadas GPS do dispositivo
       const location = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
       });
@@ -72,13 +69,12 @@ export default function LocationInterestScreen({ navigation, route }) {
       const { latitude, longitude } = location.coords;
       setGpsCoords({ lat: latitude, lng: longitude });
 
-      // Geocodificação reversa
       const reverse = await Location.reverseGeocodeAsync({ latitude, longitude });
-      
+
       if (reverse && reverse.length > 0) {
         const place = reverse[0];
         const foundCep = place.postalCode ? place.postalCode.replace(/\D/g, '') : null;
-        
+
         if (foundCep) {
           setCep(foundCep);
           const info = await fetchAddressByCep(foundCep);
@@ -101,7 +97,6 @@ export default function LocationInterestScreen({ navigation, route }) {
           });
         }
       } else {
-        // Fallback aproximado Recife
         const fallbackCep = '51020-010';
         setCep(fallbackCep);
         const info = await fetchAddressByCep(fallbackCep);
@@ -109,7 +104,6 @@ export default function LocationInterestScreen({ navigation, route }) {
       }
     } catch (error) {
       console.warn('Erro ao obter GPS no Expo Go:', error);
-      // Fallback em simuladores ou quando GPS desativado no celular
       const defaultCep = '51020-010';
       setCep(defaultCep);
       const info = await fetchAddressByCep(defaultCep);
@@ -132,335 +126,182 @@ export default function LocationInterestScreen({ navigation, route }) {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Header */}
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Feather name="arrow-left" size={24} color="#333" />
-        </TouchableOpacity>
+        <Pressable
+          onPress={() => navigation.goBack()}
+          style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.8 }]}
+          accessibilityLabel="Voltar"
+        >
+          <AppIcon name="chevron-back" size={22} color={COLORS.text} />
+        </Pressable>
 
         <View style={styles.progressContainer}>
           <View style={styles.progressInactive} />
           <View style={styles.progressInactive} />
-          <View style={styles.progressInactive} />
           <View style={styles.progressActive} />
         </View>
-
-        <View style={{ width: 24 }} />
+        <View style={{ width: 44 }} />
       </View>
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
-      >
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <Text style={styles.title}>Defina sua região</Text>
-
         <Text style={styles.subtitle}>
           Para mostrarmos os livros disponíveis mais perto de você.
         </Text>
 
-        {/* Botão Usar Localização Atual (GPS Real) */}
-        <TouchableOpacity style={styles.locationButton} onPress={handleUseCurrentLocation} activeOpacity={0.8}>
-          <Feather name="crosshair" size={18} color="#1E88E5" />
-          <Text style={styles.locationText}>
-            Usar Localização Atual (GPS)
-          </Text>
-        </TouchableOpacity>
+        <PaperCard variant="default" padding={SPACING.md} style={{ marginBottom: SPACING.md }}>
+          <AppButton
+            title="Usar Localização Atual (GPS)"
+            variant="outline"
+            icon="locate-outline"
+            size="md"
+            onPress={handleUseCurrentLocation}
+          />
 
-        <View style={styles.separatorContainer}>
-          <View style={styles.separator} />
-          <Text style={styles.orText}>OU</Text>
-          <View style={styles.separator} />
-        </View>
+          <View style={styles.separatorContainer}>
+            <View style={styles.separator} />
+            <Text style={styles.orText}>OU</Text>
+            <View style={styles.separator} />
+          </View>
 
-        {/* CEP com integração ViaCEP */}
-        <Text style={styles.label}>Digite seu CEP</Text>
-
-        <View style={styles.inputContainer}>
-          <TextInput
+          <AppInput
+            label="Digite seu CEP"
             value={cep}
             onChangeText={handleCepChange}
             placeholder="Ex: 51020-010"
-            placeholderTextColor="#BDBDBD"
             keyboardType="numeric"
             maxLength={9}
-            style={styles.input}
+            icon="location-outline"
+            containerStyle={{ marginBottom: 4 }}
+            rightElement={
+              loadingCep ? <ActivityIndicator size="small" color={COLORS.primary} /> : null
+            }
           />
 
-          {loadingCep ? (
-            <ActivityIndicator size="small" color="#1E88E5" />
-          ) : (
-            <Feather name="map-pin" size={18} color="#1E88E5" />
-          )}
-        </View>
+          {addressInfo && addressInfo.erro ? (
+            <View style={[styles.addressBadge, styles.errorBadge]}>
+              <AppIcon name="alert-circle-outline" size={16} color={COLORS.danger} />
+              <Text style={styles.errorBadgeText}>{addressInfo.mensagem}</Text>
+            </View>
+          ) : addressInfo ? (
+            <View style={styles.addressBadge}>
+              <AppIcon name="checkmark-circle-outline" size={16} color={COLORS.secondary} />
+              <Text style={styles.addressText}>
+                {[
+                  addressInfo.logradouro,
+                  addressInfo.bairro,
+                  addressInfo.localidade && addressInfo.uf
+                    ? `${addressInfo.localidade} - ${addressInfo.uf}`
+                    : '',
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
+              </Text>
+            </View>
+          ) : null}
+        </PaperCard>
 
-        {/* Badge do Endereço Retornado pela ViaCEP ou GPS */}
-        {addressInfo && addressInfo.erro ? (
-          <View style={[styles.addressBadge, styles.errorBadge]}>
-            <Feather name="alert-circle" size={16} color="#D32F2F" style={{ marginRight: 6 }} />
-            <Text style={styles.errorBadgeText}>{addressInfo.mensagem}</Text>
-          </View>
-        ) : addressInfo ? (
-          <View style={styles.addressBadge}>
-            <Feather name="check-circle" size={16} color="#43A047" style={{ marginRight: 6 }} />
-            <Text style={styles.addressText}>
-              {`📍 ${[
-                addressInfo.logradouro,
-                addressInfo.bairro,
-                addressInfo.localidade && addressInfo.uf ? `${addressInfo.localidade} - ${addressInfo.uf}` : ''
-              ].filter(Boolean).join(', ')}`}
-            </Text>
-          </View>
-        ) : null}
-
-        <View style={styles.divider} />
-
-        {/* Gêneros */}
-        <Text style={styles.genreTitle}>
-          Gêneros Literários Favoritos
-        </Text>
-
-        <Text style={styles.genreSubtitle}>
-          Quais histórias você quer encontrar? (Opcional)
-        </Text>
-
-        <View style={styles.genreContainer}>
-          {genres.map((genre) => {
-            const selected = selectedGenres.includes(genre);
-
-            return (
-              <TouchableOpacity
-                key={genre}
-                onPress={() => toggleGenre(genre)}
-                style={[
-                  styles.genreChip,
-                  selected && styles.genreChipSelected,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.genreText,
-                    selected && styles.genreTextSelected,
-                  ]}
-                >
-                  {genre}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </ScrollView>
-
-      {/* Footer */}
-      <View style={styles.footer}>
-        <TouchableOpacity
-          style={styles.primaryButton}
-          onPress={() => navigation.navigate('VisitorScreen', { selectedObjectives, selectedGenres, cep, addressInfo, gpsCoords })}
-        >
-          <Text style={styles.primaryButtonText}>
-            Ir para o Painel
+        <PaperCard variant="default" padding={SPACING.md}>
+          <Text style={styles.genreTitle}>Gêneros Literários Favoritos</Text>
+          <Text style={styles.genreSubtitle}>
+            Quais histórias você quer encontrar? (Opcional)
           </Text>
 
-          <Feather
-            name="arrow-right"
-            size={18}
-            color="#FFF"
-            style={{ marginLeft: 8 }}
-          />
-        </TouchableOpacity>
+          <View style={styles.genreContainer}>
+            {GENRES.map((genre) => (
+              <Chip
+                key={genre}
+                label={genre}
+                selected={selectedGenres.includes(genre)}
+                onPress={() => toggleGenre(genre)}
+              />
+            ))}
+          </View>
+        </PaperCard>
+      </ScrollView>
+
+      <View style={styles.footer}>
+        <AppButton
+          title="Ir para o Painel"
+          iconRight="arrow-forward"
+          onPress={() =>
+            navigation.navigate('VisitorScreen', {
+              selectedObjectives,
+              selectedGenres,
+              cep,
+              addressInfo,
+              gpsCoords,
+            })
+          }
+        />
       </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F5F5F6',
-  },
+  container: { flex: 1, backgroundColor: COLORS.background },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingTop: 16,
-    paddingBottom: 24,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
   },
-  progressContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  progressInactive: {
-    width: 6,
-    height: 4,
-    backgroundColor: '#E0E0E0',
-    borderRadius: 2,
-    marginRight: 6,
-  },
-  progressActive: {
-    width: 24,
-    height: 4,
-    backgroundColor: '#1E88E5',
-    borderRadius: 2,
-    marginRight: 6,
-  },
-  content: {
-    paddingHorizontal: 24,
-    paddingBottom: 40,
-  },
-  title: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 22,
-    color: '#333333',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    color: '#4F4F4F',
-    lineHeight: 22,
-    marginBottom: 24,
-  },
-  locationButton: {
-    flexDirection: 'row',
+  backBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: RADII.pill,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#1E88E5',
-    borderRadius: 8,
-    paddingVertical: 14,
-    marginBottom: 20,
+    ...SHADOWS.paper,
   },
-  locationText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 15,
-    color: '#1E88E5',
-    marginLeft: 10,
+  progressContainer: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  progressActive: { width: 26, height: 5, backgroundColor: COLORS.primary, borderRadius: 3 },
+  progressInactive: { width: 8, height: 5, backgroundColor: COLORS.borderStrong, borderRadius: 3 },
+  content: { paddingHorizontal: SPACING.md, paddingBottom: 32, paddingTop: 8 },
+  title: { fontFamily: FONTS.display, fontSize: 24, color: COLORS.text, marginBottom: 6 },
+  subtitle: {
+    fontFamily: FONTS.regular,
+    fontSize: 14,
+    color: COLORS.subtitle,
+    lineHeight: 20,
+    marginBottom: 18,
   },
   separatorContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 20,
+    marginVertical: 16,
   },
-  separator: {
-    flex: 1,
-    height: 1,
-    backgroundColor: '#E0E0E0',
-  },
+  separator: { flex: 1, height: 1, backgroundColor: COLORS.border },
   orText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 13,
-    color: '#9E9E9E',
+    fontFamily: FONTS.semibold,
+    fontSize: 12,
+    color: COLORS.muted,
     paddingHorizontal: 12,
-  },
-  label: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 14,
-    color: '#333333',
-    marginBottom: 8,
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    height: 52,
-    marginBottom: 8,
-  },
-  input: {
-    flex: 1,
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    color: '#333333',
   },
   addressBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#E8F5E9',
-    borderRadius: 8,
-    padding: 10,
-    marginTop: 4,
-    marginBottom: 16,
-  },
-  addressText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 13,
-    color: '#2E7D32',
-    flex: 1,
-  },
-  errorBadge: {
-    backgroundColor: '#FFEBEE',
-  },
-  errorBadgeText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 13,
-    color: '#C62828',
-    flex: 1,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: '#E0E0E0',
-    marginVertical: 20,
-  },
-  genreTitle: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 18,
-    color: '#333333',
-    marginBottom: 4,
-  },
-  genreSubtitle: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 13,
-    color: '#666666',
-    marginBottom: 16,
-  },
-  genreContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 8,
+    backgroundColor: COLORS.secondaryLight,
+    borderRadius: RADII.sm,
+    padding: 10,
+    marginTop: 8,
   },
-  genreChip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-  },
-  genreChipSelected: {
-    backgroundColor: '#1E88E5',
-    borderColor: '#1E88E5',
-  },
-  genreText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 14,
-    color: '#666666',
-  },
-  genreTextSelected: {
-    color: '#FFFFFF',
-    fontFamily: 'Inter_600SemiBold',
-  },
+  addressText: { fontFamily: FONTS.medium, fontSize: 13, color: COLORS.secondary, flex: 1 },
+  errorBadge: { backgroundColor: COLORS.dangerLight },
+  errorBadgeText: { fontFamily: FONTS.medium, fontSize: 13, color: COLORS.danger, flex: 1 },
+  genreTitle: { fontFamily: FONTS.title, fontSize: 17, color: COLORS.text, marginBottom: 4 },
+  genreSubtitle: { fontFamily: FONTS.regular, fontSize: 13, color: COLORS.subtitle, marginBottom: 14 },
+  genreContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   footer: {
-    paddingHorizontal: 24,
-    paddingBottom: 24,
-    paddingTop: 12,
-    backgroundColor: '#F5F5F6',
-  },
-  primaryButton: {
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: '#1E88E5',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  primaryButtonText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 16,
-    color: '#FFFFFF',
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
+    backgroundColor: COLORS.background,
   },
 });

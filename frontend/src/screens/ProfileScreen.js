@@ -3,28 +3,36 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   ScrollView,
   ActivityIndicator,
   Alert,
   Modal,
-  TextInput,
+  KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../services/supabase';
 import { getAddressFromCep } from '../services/cep';
+import { COLORS, FONTS, RADII, SHADOWS, SPACING } from '../constants/theme';
+import {
+  AppIcon,
+  PaperCard,
+  AppInput,
+  AppButton,
+  Chip,
+  BottomTabBar,
+} from '../components/ui';
 
 export default function ProfileScreen({ navigation }) {
+  const insets = useSafeAreaInsets();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [logoutModalVisible, setLogoutModalVisible] = useState(false);
   const [locationName, setLocationName] = useState('');
 
-  // Estados de edição
   const [editName, setEditName] = useState('');
   const [editCep, setEditCep] = useState('');
   const [editWhatsapp, setEditWhatsapp] = useState('');
@@ -38,14 +46,12 @@ export default function ProfileScreen({ navigation }) {
       const { data: { user }, error: authError } = await supabase.auth.getUser();
       if (authError) throw authError;
 
-      // Ler dados do perfil na tabela profiles
       const { data: profileData } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', user.id)
         .single();
 
-      // Contar anúncios reais do usuário para métricas de impacto
       const { count: listingsCount } = await supabase
         .from('listings')
         .select('*', { count: 'exact', head: true })
@@ -56,11 +62,7 @@ export default function ProfileScreen({ navigation }) {
 
       if (zip) {
         const addr = await getAddressFromCep(zip);
-        if (addr?.formatted) {
-          setLocationName(`${addr.formatted} (CEP ${zip})`);
-        } else {
-          setLocationName(`CEP ${zip}`);
-        }
+        setLocationName(addr?.formatted ? `${addr.formatted} (${zip})` : `CEP ${zip}`);
       } else {
         setLocationName('');
       }
@@ -76,7 +78,7 @@ export default function ProfileScreen({ navigation }) {
         objectives: Array.isArray(userObjectives) ? userObjectives : [],
         impact: {
           saved_books_count: realCount,
-          paper_saved_kg: (realCount * 0.4).toFixed(1),
+          paper_saved_kg: (realCount * 0.4).toFixed(1).replace('.', ','),
         },
       };
 
@@ -105,45 +107,34 @@ export default function ProfileScreen({ navigation }) {
     setUpdating(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-
       const cleanCep = editCep.trim();
       const cleanWa = editWhatsapp.trim();
-      
-      // Atualiza metadados do auth (garante salvamento de objectives sem depender do schema de profiles)
+
       await supabase.auth.updateUser({
         data: {
           full_name: editName.trim(),
           cep: cleanCep,
           objectives: editObjectives,
-        }
+        },
       });
 
-      // Atualiza tabela profiles sem quebrar caso 'objectives' não exista como coluna
-      const profilePayload = {
+      const { error } = await supabase.from('profiles').upsert({
         id: user.id,
         full_name: editName.trim(),
         zip_code: cleanCep,
         whatsapp: cleanWa,
         email: user.email,
-      };
-
-      const { error } = await supabase
-        .from('profiles')
-        .upsert(profilePayload);
+      });
       if (error) throw error;
 
       if (cleanCep) {
         const addr = await getAddressFromCep(cleanCep);
-        if (addr?.formatted) {
-          setLocationName(`${addr.formatted} (CEP ${cleanCep})`);
-        } else {
-          setLocationName(`CEP ${cleanCep}`);
-        }
+        setLocationName(addr?.formatted ? `${addr.formatted} (${cleanCep})` : `CEP ${cleanCep}`);
       } else {
         setLocationName('');
       }
 
-      setProfile(prev => ({
+      setProfile((prev) => ({
         ...prev,
         full_name: editName.trim(),
         zip_code: cleanCep,
@@ -163,9 +154,7 @@ export default function ProfileScreen({ navigation }) {
   const handleConfirmLogout = async () => {
     setLoggingOut(true);
     try {
-      // 1. Limpar token do AsyncStorage
       await AsyncStorage.removeItem('@giralivro:token');
-      // 2. Encerrar sessão no Supabase
       await supabase.auth.signOut();
     } catch (e) {
       console.log('Erro ao sair:', e);
@@ -178,502 +167,471 @@ export default function ProfileScreen({ navigation }) {
   if (loading) {
     return (
       <SafeAreaView style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#1E88E5" />
+        <ActivityIndicator size="large" color={COLORS.primary} />
         <Text style={styles.loadingText}>Carregando perfil...</Text>
       </SafeAreaView>
     );
   }
 
-  const firstName = profile?.full_name?.split(' ')[0] || 'Leitor(a)';
-  const impact = profile?.impact || { saved_books_count: 0, paper_saved_kg: '0.0' };
+  const initial = (profile?.full_name || 'L').trim().charAt(0).toUpperCase();
+  const impact = profile?.impact || { saved_books_count: 0, paper_saved_kg: '0,0' };
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Top Bar Header */}
+    <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.navigate('HomeLogado')}>
-          <Feather name="home" size={24} color="#333" />
-        </TouchableOpacity>
         <Text style={styles.headerTitle}>Meu Perfil</Text>
-        <TouchableOpacity onPress={() => setEditModalVisible(true)}>
-          <Feather name="edit-2" size={20} color="#1E88E5" />
-        </TouchableOpacity>
+        <Pressable
+          onPress={() => setEditModalVisible(true)}
+          accessibilityLabel="Editar perfil"
+          style={({ pressed }) => [styles.editCircleBtn, pressed && { opacity: 0.8 }]}
+        >
+          <AppIcon name="create-outline" size={20} color={COLORS.primary} />
+        </Pressable>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Banner de Boas-Vindas */}
-        <View style={styles.welcomeBanner}>
-          <Text style={styles.eyebrow}>BEM-VINDA(O) DE VOLTA</Text>
-          <Text style={styles.userName}>Olá, {firstName}</Text>
-          <Text style={styles.userEmail}>{profile?.email}</Text>
-          {profile?.whatsapp ? (
-            <Text style={[styles.userCep, { marginTop: 4 }]}>📱 WhatsApp: {profile.whatsapp}</Text>
-          ) : null}
-          {profile?.objectives && profile.objectives.length > 0 ? (
-            <Text style={[styles.userCep, { marginTop: 4 }]}>
-              🎯 Objetivos no app: {profile.objectives.map(o => o.charAt(0).toUpperCase() + o.slice(1)).join(', ')}
-            </Text>
-          ) : null}
-          <TouchableOpacity onPress={() => setEditModalVisible(true)}>
-            {locationName ? (
-              <Text style={styles.userCep}>📍 Região: {locationName}</Text>
-            ) : (
-              <Text style={[styles.userCep, { color: '#BDBDBD', fontStyle: 'italic' }]}>
-                📍 CEP não cadastrado — toque no ✏️ para adicionar
+        {/* Bento Card: Identidade */}
+        <PaperCard variant="default" padding={SPACING.lg}>
+          <View style={styles.identityRow}>
+            <View style={styles.avatarBox}>
+              <Text style={styles.avatarLetter}>{initial}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.userName} numberOfLines={1}>
+                {profile?.full_name}
               </Text>
-            )}
-          </TouchableOpacity>
-        </View>
+              <Text style={styles.userEmail} numberOfLines={1}>
+                {profile?.email}
+              </Text>
+            </View>
+          </View>
 
-        {/* Card de Impacto GiraLivro */}
-        <View style={styles.impactCard}>
+          <View style={styles.infoList}>
+            <Pressable
+              onPress={() => setEditModalVisible(true)}
+              style={styles.infoRow}
+            >
+              <AppIcon name="location-outline" size={16} color={COLORS.primary} />
+              <Text style={styles.infoText} numberOfLines={1}>
+                {locationName || 'CEP não cadastrado — toque para adicionar'}
+              </Text>
+            </Pressable>
+
+            {profile?.whatsapp ? (
+              <View style={styles.infoRow}>
+                <AppIcon name="logo-whatsapp" size={16} color={COLORS.secondary} />
+                <Text style={styles.infoText}>WhatsApp: {profile.whatsapp}</Text>
+              </View>
+            ) : null}
+
+            {profile?.objectives && profile.objectives.length > 0 ? (
+              <View style={styles.infoRow}>
+                <AppIcon name="sparkles-outline" size={16} color={COLORS.accent} />
+                <Text style={styles.infoText}>
+                  Objetivos:{' '}
+                  {profile.objectives
+                    .map((o) => o.charAt(0).toUpperCase() + o.slice(1))
+                    .join(', ')}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </PaperCard>
+
+        {/* Bento Card: Impacto GiraLivro */}
+        <PaperCard variant="tintGreen" padding={SPACING.lg}>
           <View style={styles.impactHeader}>
-            <MaterialCommunityIcons name="leaf" size={24} color="#43A047" />
+            <AppIcon name="leaf-outline" size={20} color={COLORS.secondary} />
             <Text style={styles.impactTitle}>Seu Impacto GiraLivro</Text>
           </View>
 
           <Text style={styles.impactMessage}>
-            Você já disponibilizou <Text style={styles.highlightText}>{impact.saved_books_count} {impact.saved_books_count === 1 ? 'livro' : 'livros'}</Text> na
-            comunidade GiraLivro!
+            Você já disponibilizou{' '}
+            <Text style={styles.highlightText}>
+              {impact.saved_books_count}{' '}
+              {impact.saved_books_count === 1 ? 'livro' : 'livros'}
+            </Text>{' '}
+            na comunidade!
           </Text>
 
-          <View style={styles.impactMetricsRow}>
-            <View style={styles.metricBadge}>
+          <View style={styles.bentoMetricsRow}>
+            <View style={styles.metricTile}>
               <Text style={styles.metricNumber}>{impact.saved_books_count}</Text>
-              <Text style={styles.metricLabel}>Livros reutilizados</Text>
+              <Text style={styles.metricLabel}>Livros circulados</Text>
             </View>
-            <View style={styles.metricBadge}>
-              <Text style={styles.metricNumber}>~{impact.paper_saved_kg}kg</Text>
-              <Text style={styles.metricLabel}>Papel economizado</Text>
+            <View style={styles.metricTile}>
+              <Text style={styles.metricNumber}>~{impact.paper_saved_kg} kg</Text>
+              <Text style={styles.metricLabel}>Papel poupado</Text>
             </View>
           </View>
-        </View>
+        </PaperCard>
 
-        {/* Ações Rápidas */}
-        <Text style={styles.sectionTitle}>Sua Estante Virtual</Text>
-        <TouchableOpacity 
-          style={styles.actionCard} 
-          activeOpacity={0.8} 
-          onPress={() => navigation.navigate('MyVirtualShelf')}
-          accessibilityLabel="Gerenciar minha estante virtual de livros"
-          accessibilityRole="button"
-        >
-          <View style={styles.actionIconBg}>
-            <Feather name="book-open" size={22} color="#1E88E5" />
-          </View>
-          <View style={styles.actionTextContainer}>
-            <Text style={styles.actionCardTitle}>Gerenciar Minha Estante</Text>
-            <Text style={styles.actionCardSub}>Veja e edite seus livros anunciados</Text>
-          </View>
-          <Feather name="chevron-right" size={20} color="#9E9E9E" />
-        </TouchableOpacity>
+        {/* Menu agrupado Paper Cut */}
+        <Text style={styles.sectionTitle}>Sua Estante e Desejos</Text>
+        <PaperCard variant="default" padding={0} style={styles.menuCard}>
+          <MenuRow
+            icon="library-outline"
+            iconBg={COLORS.primaryLight}
+            iconColor={COLORS.primary}
+            title="Gerenciar Minha Estante"
+            subtitle="Veja, marque como negociado ou edite anúncios"
+            onPress={() => navigation.navigate('MyVirtualShelf')}
+          />
+          <View style={styles.menuDivider} />
+          <MenuRow
+            icon="add-circle-outline"
+            iconBg={COLORS.secondaryLight}
+            iconColor={COLORS.secondary}
+            title="Cadastrar novos livros"
+            subtitle="Adicione obras paradas na sua estante"
+            onPress={() => navigation.navigate('AddBookPhoto')}
+          />
+          <View style={styles.menuDivider} />
+          <MenuRow
+            icon="heart-outline"
+            iconBg={COLORS.accentLight}
+            iconColor={COLORS.accent}
+            title="Livros desejados"
+            subtitle="Receba alertas quando alguém anunciar"
+            onPress={() => navigation.navigate('Wishlist')}
+          />
+        </PaperCard>
 
-        <TouchableOpacity 
-          style={styles.actionCard} 
-          activeOpacity={0.8} 
-          onPress={() => navigation.navigate('AddBookPhoto')}
-          accessibilityLabel="Cadastrar novos livros na sua estante"
-          accessibilityRole="button"
-        >
-          <View style={[styles.actionIconBg, { backgroundColor: '#E8F5E9' }]}>
-            <Feather name="plus-circle" size={22} color="#43A047" />
-          </View>
-          <View style={styles.actionTextContainer}>
-            <Text style={styles.actionCardTitle}>Cadastrar novos livros</Text>
-            <Text style={styles.actionCardSub}>Adicione obras paradas na sua estante</Text>
-          </View>
-          <Feather name="chevron-right" size={20} color="#9E9E9E" />
-        </TouchableOpacity>
-
-        <Text style={styles.sectionTitle}>Sua Wishlist</Text>
-        <TouchableOpacity 
-          style={styles.actionCard} 
-          activeOpacity={0.8} 
-          onPress={() => navigation.navigate('Wishlist')}
-          accessibilityLabel="Visualizar minha lista de desejos"
-          accessibilityRole="button"
-        >
-          <View style={[styles.actionIconBg, { backgroundColor: '#FFF3E0' }]}>
-            <Feather name="heart" size={22} color="#F57C00" />
-          </View>
-          <View style={styles.actionTextContainer}>
-            <Text style={styles.actionCardTitle}>Livros desejados</Text>
-            <Text style={styles.actionCardSub}>Receba alertas quando alguém anunciar</Text>
-          </View>
-          <Feather name="chevron-right" size={20} color="#9E9E9E" />
-        </TouchableOpacity>
-
-        {/* Botão Sair da Conta */}
-        <TouchableOpacity
-          style={styles.logoutButton}
+        <AppButton
+          title="Sair da Conta"
+          variant="dangerSoft"
+          icon="log-out-outline"
           onPress={() => setLogoutModalVisible(true)}
-          activeOpacity={0.8}
-          accessibilityLabel="Sair da conta atual"
-          accessibilityRole="button"
-        >
-          <Feather name="log-out" size={20} color="#D32F2F" style={{ marginRight: 8 }} />
-          <Text style={styles.logoutButtonText}>Sair da Conta</Text>
-        </TouchableOpacity>
+          style={{ marginTop: 6 }}
+        />
       </ScrollView>
 
+      <BottomTabBar navigation={navigation} activeTab="Profile" />
+
       {/* Modal de Edição de Perfil */}
-      <Modal visible={editModalVisible} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContainer}>
+      <Modal
+        visible={editModalVisible}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setEditModalVisible(false)}
+      >
+        <KeyboardAvoidingView
+          style={styles.modalOverlayBottom}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <Pressable style={{ flex: 1 }} onPress={() => setEditModalVisible(false)} />
+          <View style={[styles.sheetContainer, { paddingBottom: Math.max(insets.bottom, 20) }]}>
+            <View style={styles.dragHandle} />
             <Text style={styles.modalTitle}>Editar Dados do Perfil</Text>
 
-            <Text style={styles.inputLabel}>Nome Completo</Text>
-            <TextInput
-              style={styles.modalInput}
-              value={editName}
-              onChangeText={setEditName}
-              placeholder="Seu nome"
-            />
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <AppInput
+                label="Nome Completo"
+                value={editName}
+                onChangeText={setEditName}
+                placeholder="Seu nome"
+              />
+              <AppInput
+                label="WhatsApp para Contato (Opcional)"
+                value={editWhatsapp}
+                onChangeText={setEditWhatsapp}
+                placeholder="Ex: 81988887777"
+                keyboardType="phone-pad"
+              />
+              <AppInput
+                label="CEP"
+                value={editCep}
+                onChangeText={setEditCep}
+                placeholder="Ex: 51020-010"
+                keyboardType="numeric"
+              />
 
-            <Text style={styles.inputLabel}>WhatsApp para Contato (Opcional)</Text>
-            <TextInput
-              style={styles.modalInput}
-              value={editWhatsapp}
-              onChangeText={setEditWhatsapp}
-              placeholder="Ex: 81988887777"
-              placeholderTextColor="#BDBDBD"
-              keyboardType="phone-pad"
-            />
-
-            <Text style={styles.inputLabel}>CEP</Text>
-            <TextInput
-              style={styles.modalInput}
-              value={editCep}
-              onChangeText={setEditCep}
-              placeholder="Digite seu CEP (ex: 51020-010)"
-              placeholderTextColor="#BDBDBD"
-              keyboardType="numeric"
-            />
-
-            <Text style={styles.inputLabel}>Objetivos de Uso</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-              {['comprar', 'vender', 'trocar', 'doar'].map(obj => {
-                const isSelected = editObjectives.includes(obj);
-                return (
-                  <TouchableOpacity
-                    key={obj}
-                    onPress={() => {
-                      if (isSelected) {
-                        setEditObjectives(editObjectives.filter(o => o !== obj));
-                      } else {
-                        setEditObjectives([...editObjectives, obj]);
-                      }
-                    }}
-                    style={{
-                      paddingHorizontal: 12,
-                      paddingVertical: 6,
-                      borderRadius: 16,
-                      backgroundColor: isSelected ? '#1E88E5' : '#F5F5F6',
-                      borderWidth: 1,
-                      borderColor: isSelected ? '#1E88E5' : '#E0E0E0',
-                    }}
-                  >
-                    <Text style={{ fontFamily: 'Inter_600SemiBold', fontSize: 13, color: isSelected ? '#FFF' : '#333' }}>
-                      {obj.charAt(0).toUpperCase() + obj.slice(1)}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+              <Text style={styles.objectivesLabel}>Objetivos de Uso</Text>
+              <View style={styles.objectivesWrap}>
+                {['comprar', 'vender', 'trocar', 'doar'].map((obj) => {
+                  const isSelected = editObjectives.includes(obj);
+                  return (
+                    <Chip
+                      key={obj}
+                      label={obj.charAt(0).toUpperCase() + obj.slice(1)}
+                      selected={isSelected}
+                      onPress={() => {
+                        if (isSelected) {
+                          setEditObjectives(editObjectives.filter((o) => o !== obj));
+                        } else {
+                          setEditObjectives([...editObjectives, obj]);
+                        }
+                      }}
+                    />
+                  );
+                })}
+              </View>
+            </ScrollView>
 
             <View style={styles.modalButtonsRow}>
-              <TouchableOpacity
-                style={styles.modalCancelButton}
+              <AppButton
+                title="Cancelar"
+                variant="outline"
+                size="md"
                 onPress={() => setEditModalVisible(false)}
-              >
-                <Text style={styles.modalCancelText}>Cancelar</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.modalSaveButton}
+                style={{ flex: 1 }}
+              />
+              <AppButton
+                title="Salvar"
+                size="md"
                 onPress={handleUpdateProfile}
-                disabled={updating}
-              >
-                {updating ? (
-                  <ActivityIndicator color="#FFF" />
-                ) : (
-                  <Text style={styles.modalSaveText}>Salvar Alterações</Text>
-                )}
-              </TouchableOpacity>
+                loading={updating}
+                style={{ flex: 1 }}
+              />
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
-      {/* Pop-up Modal de Confirmação de Logout */}
-      <Modal visible={logoutModalVisible} animationType="fade" transparent>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContainer}>
-            <View style={{ alignItems: 'center', marginBottom: 16 }}>
-              <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFEBEE', justifyContent: 'center', alignItems: 'center', marginBottom: 12 }}>
-                <Feather name="log-out" size={24} color="#D32F2F" />
-              </View>
-              <Text style={styles.modalTitle}>Sair da Conta</Text>
-              <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 14, color: '#666', textAlign: 'center', lineHeight: 20 }}>
-                Deseja realmente encerara sua sessão no GiraLivro?
-              </Text>
+      {/* Modal de Confirmação de Logout */}
+      <Modal
+        visible={logoutModalVisible}
+        animationType="fade"
+        transparent
+        onRequestClose={() => setLogoutModalVisible(false)}
+      >
+        <View style={styles.modalOverlayCenter}>
+          <PaperCard variant="elevated" padding={SPACING.lg} style={styles.confirmCard}>
+            <View style={styles.logoutIconCircle}>
+              <AppIcon name="log-out-outline" size={24} color={COLORS.danger} />
             </View>
+            <Text style={styles.confirmTitle}>Sair da Conta</Text>
+            <Text style={styles.confirmDesc}>
+              Deseja realmente encerrar sua sessão no GiraLivro?
+            </Text>
 
             <View style={styles.modalButtonsRow}>
-              <TouchableOpacity
-                style={styles.modalCancelButton}
+              <AppButton
+                title="Cancelar"
+                variant="outline"
+                size="md"
+                disabled={loggingOut}
                 onPress={() => setLogoutModalVisible(false)}
-                disabled={loggingOut}
-              >
-                <Text style={styles.modalCancelText}>Cancelar</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.modalSaveButton, { backgroundColor: '#D32F2F' }]}
+                style={{ flex: 1 }}
+              />
+              <AppButton
+                title="Sair Agora"
+                variant="danger"
+                size="md"
+                loading={loggingOut}
                 onPress={handleConfirmLogout}
-                disabled={loggingOut}
-              >
-                {loggingOut ? (
-                  <ActivityIndicator color="#FFF" />
-                ) : (
-                  <Text style={styles.modalSaveText}>Sair Agora</Text>
-                )}
-              </TouchableOpacity>
+                style={{ flex: 1 }}
+              />
             </View>
-          </View>
+          </PaperCard>
         </View>
       </Modal>
     </SafeAreaView>
   );
 }
 
+function MenuRow({ icon, iconBg, iconColor, title, subtitle, onPress }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.menuRow, pressed && { backgroundColor: COLORS.background }]}
+    >
+      <View style={[styles.menuIconBox, { backgroundColor: iconBg }]}>
+        <AppIcon name={icon} size={20} color={iconColor} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.menuTitle}>{title}</Text>
+        <Text style={styles.menuSub}>{subtitle}</Text>
+      </View>
+      <AppIcon name="chevron-forward" size={18} color={COLORS.muted} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F5F5F6',
-  },
+  container: { flex: 1, backgroundColor: COLORS.background },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F5F5F6',
+    backgroundColor: COLORS.background,
   },
-  loadingText: {
-    marginTop: 12,
-    fontFamily: 'Inter_400Regular',
-    color: '#666',
-  },
+  loadingText: { marginTop: 12, fontFamily: FONTS.regular, color: COLORS.subtitle },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingVertical: 16,
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.sm,
+    paddingBottom: SPACING.sm,
   },
   headerTitle: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 18,
-    color: '#333333',
-  },
-  scrollContent: {
-    paddingHorizontal: 24,
-    paddingBottom: 40,
-  },
-  welcomeBanner: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 20,
-    marginBottom: 20,
-    elevation: 1,
-  },
-  eyebrow: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 12,
-    color: '#1E88E5',
-    letterSpacing: 1,
-    marginBottom: 4,
-  },
-  userName: {
-    fontFamily: 'Nunito_700Bold',
+    fontFamily: FONTS.display,
     fontSize: 24,
-    color: '#333333',
-    marginBottom: 4,
+    color: COLORS.text,
+    letterSpacing: -0.3,
   },
-  userEmail: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 14,
-    color: '#666666',
-    marginBottom: 8,
-  },
-  userCep: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 13,
-    color: '#4F4F4F',
-  },
-  impactCard: {
-    backgroundColor: '#E8F5E9',
-    borderRadius: 12,
-    padding: 20,
-    marginBottom: 24,
-    borderWidth: 1,
-    borderColor: '#C8E6C9',
-  },
-  impactHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  impactTitle: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 18,
-    color: '#2E7D32',
-    marginLeft: 8,
-  },
-  impactMessage: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    color: '#1B5E20',
-    lineHeight: 22,
-    marginBottom: 16,
-  },
-  highlightText: {
-    fontFamily: 'Inter_700Bold',
-    color: '#2E7D32',
-  },
-  impactMetricsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  metricBadge: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 8,
-    padding: 12,
-    marginRight: 8,
-    alignItems: 'center',
-  },
-  metricNumber: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 20,
-    color: '#43A047',
-  },
-  metricLabel: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 12,
-    color: '#666666',
-    marginTop: 2,
-  },
-  sectionTitle: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 18,
-    color: '#333333',
-    marginBottom: 12,
-    marginTop: 8,
-  },
-  actionCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 10,
-    padding: 16,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-  },
-  actionIconBg: {
+  editCircleBtn: {
     width: 44,
     height: 44,
-    borderRadius: 22,
-    backgroundColor: '#E3F2FD',
-    justifyContent: 'center',
+    borderRadius: RADII.pill,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     alignItems: 'center',
-    marginRight: 14,
+    justifyContent: 'center',
+    ...SHADOWS.paper,
   },
-  actionTextContainer: {
-    flex: 1,
+  scrollContent: {
+    paddingHorizontal: SPACING.md,
+    paddingBottom: 112,
+    gap: 14,
   },
-  actionCardTitle: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 15,
-    color: '#333333',
-  },
-  actionCardSub: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 13,
-    color: '#757575',
-    marginTop: 2,
-  },
-  logoutButton: {
+  identityRow: {
     flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: 16,
-    marginTop: 20,
-    backgroundColor: '#FFEBEE',
-    borderRadius: 12,
+    gap: 14,
+    marginBottom: 14,
   },
-  logoutButtonText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 15,
-    color: '#D32F2F',
-  },
-  // Modal
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+  avatarBox: {
+    width: 54,
+    height: 54,
+    borderRadius: RADII.md,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 24,
   },
-  modalContainer: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 24,
+  avatarLetter: { fontFamily: FONTS.display, fontSize: 22, color: COLORS.white },
+  userName: { fontFamily: FONTS.display, fontSize: 20, color: COLORS.text },
+  userEmail: { fontFamily: FONTS.regular, fontSize: 13, color: COLORS.subtitle, marginTop: 2 },
+  infoList: {
+    gap: 8,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  infoRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  infoText: { flex: 1, fontFamily: FONTS.regular, fontSize: 13, color: COLORS.subtitle },
+  impactHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
+  impactTitle: { fontFamily: FONTS.title, fontSize: 17, color: COLORS.secondary },
+  impactMessage: {
+    fontFamily: FONTS.regular,
+    fontSize: 14,
+    color: COLORS.text,
+    lineHeight: 20,
+    marginBottom: 14,
+  },
+  highlightText: { fontFamily: FONTS.bold, color: COLORS.secondary },
+  bentoMetricsRow: { flexDirection: 'row', gap: 10 },
+  metricTile: {
+    flex: 1,
+    backgroundColor: COLORS.surface,
+    borderRadius: RADII.md,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#CBE7D3',
+  },
+  metricNumber: {
+    fontFamily: FONTS.display,
+    fontSize: 22,
+    color: COLORS.secondary,
+    fontVariant: ['tabular-nums'],
+  },
+  metricLabel: { fontFamily: FONTS.medium, fontSize: 12, color: COLORS.subtitle, marginTop: 2 },
+  sectionTitle: {
+    fontFamily: FONTS.title,
+    fontSize: 16,
+    color: COLORS.text,
+    marginTop: 4,
+    marginBottom: -4,
+  },
+  menuCard: { overflow: 'hidden' },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 14,
+    gap: 12,
+  },
+  menuIconBox: {
+    width: 42,
+    height: 42,
+    borderRadius: RADII.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuTitle: { fontFamily: FONTS.semibold, fontSize: 14, color: COLORS.text },
+  menuSub: { fontFamily: FONTS.regular, fontSize: 12, color: COLORS.subtitle, marginTop: 2 },
+  menuDivider: { height: 1, backgroundColor: COLORS.border, marginLeft: 68 },
+  modalOverlayBottom: {
+    flex: 1,
+    backgroundColor: COLORS.scrim,
+    justifyContent: 'flex-end',
+  },
+  sheetContainer: {
+    backgroundColor: COLORS.surface,
+    borderTopLeftRadius: RADII.xl,
+    borderTopRightRadius: RADII.xl,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: 12,
+    maxHeight: '86%',
+  },
+  dragHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: COLORS.borderStrong,
+    alignSelf: 'center',
+    marginBottom: 14,
   },
   modalTitle: {
-    fontFamily: 'Nunito_700Bold',
-    fontSize: 20,
-    color: '#333',
+    fontFamily: FONTS.display,
+    fontSize: 19,
+    color: COLORS.text,
     marginBottom: 16,
   },
-  inputLabel: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 14,
-    color: '#4F4F4F',
-    marginBottom: 6,
+  objectivesLabel: {
+    fontFamily: FONTS.semibold,
+    fontSize: 13,
+    color: COLORS.text,
+    marginBottom: 8,
   },
-  modalInput: {
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    height: 48,
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    marginBottom: 16,
+  objectivesWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 18,
   },
   modalButtonsRow: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 12,
+    gap: 10,
     marginTop: 12,
   },
-  modalCancelButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 18,
-    borderRadius: 8,
+  modalOverlayCenter: {
+    flex: 1,
+    backgroundColor: COLORS.scrim,
+    justifyContent: 'center',
+    paddingHorizontal: SPACING.lg,
   },
-  modalCancelText: {
-    fontFamily: 'Inter_600SemiBold',
-    color: '#757575',
+  confirmCard: {
+    alignItems: 'center',
   },
-  modalSaveButton: {
-    backgroundColor: '#1E88E5',
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 8,
+  logoutIconCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: RADII.md,
+    backgroundColor: COLORS.dangerLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
   },
-  modalSaveText: {
-    fontFamily: 'Inter_600SemiBold',
-    color: '#FFF',
+  confirmTitle: { fontFamily: FONTS.display, fontSize: 20, color: COLORS.text, marginBottom: 6 },
+  confirmDesc: {
+    fontFamily: FONTS.regular,
+    fontSize: 14,
+    color: COLORS.subtitle,
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: 12,
   },
 });
