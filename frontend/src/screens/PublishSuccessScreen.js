@@ -13,14 +13,14 @@ export default function PublishSuccessScreen({ navigation }) {
             <AppIcon name="checkmark-circle" size={56} color={COLORS.secondary} />
           </View>
 
-          <Text style={styles.title}>Publicação Concluída!</Text>
+          <Text style={styles.title}>Publicação concluída!</Text>
           <Text style={styles.subtitle}>
             Seu livro já está visível para os leitores da comunidade GiraLivro.
           </Text>
 
           <View style={styles.actions}>
             <AppButton
-              title="Ver Minha Estante Virtual"
+              title="Ver minha estante virtual"
               icon="library-outline"
               onPress={() => {
                 navigation.reset({

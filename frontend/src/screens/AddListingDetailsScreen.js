@@ -338,7 +338,7 @@ export default function AddListingDetailsScreen({ navigation, route }) {
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <AppHeader
-        title="Configurar Anúncio"
+        title="Configurar anúncio"
         subtitle="Passo 2 de 2"
         onBack={() => navigation.goBack()}
       />
@@ -350,7 +350,7 @@ export default function AddListingDetailsScreen({ navigation, route }) {
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           {/* Busca por ISBN */}
           <PaperCard variant="default" padding={SPACING.md}>
-            <Text style={styles.sectionHeader}>Identificação do Livro</Text>
+            <Text style={styles.sectionHeader}>Identificação do livro</Text>
             <View style={styles.isbnRow}>
               <View style={{ flex: 1 }}>
                 <AppInput
@@ -374,7 +374,7 @@ export default function AddListingDetailsScreen({ navigation, route }) {
 
             <View style={{ marginTop: SPACING.md }}>
               <AppInput
-                label="Título da Obra *"
+                label="Título da obra *"
                 placeholder="Ex: Dom Casmurro"
                 value={title}
                 onChangeText={setTitle}
@@ -391,7 +391,7 @@ export default function AddListingDetailsScreen({ navigation, route }) {
 
           {/* Gênero Principal */}
           <PaperCard variant="default" padding={SPACING.md}>
-            <Text style={styles.sectionHeader}>Gênero Principal *</Text>
+            <Text style={styles.sectionHeader}>Gênero principal *</Text>
             <View style={styles.chipsWrap}>
               {CATEGORIES.map((cat) => (
                 <Chip
@@ -406,12 +406,12 @@ export default function AddListingDetailsScreen({ navigation, route }) {
 
           {/* Modalidades */}
           <PaperCard variant="default" padding={SPACING.md}>
-            <Text style={styles.sectionHeader}>Modalidades de Negociação</Text>
+            <Text style={styles.sectionHeader}>Modalidades de negociação</Text>
 
             <View style={styles.switchRow}>
               <View style={styles.switchLabelWrap}>
                 <AppIcon name="repeat-outline" size={18} color={COLORS.secondary} />
-                <Text style={styles.switchLabel}>Disponível para Troca</Text>
+                <Text style={styles.switchLabel}>Disponível para troca</Text>
               </View>
               <Switch
                 value={isTrade}
@@ -423,7 +423,7 @@ export default function AddListingDetailsScreen({ navigation, route }) {
             <View style={styles.switchRow}>
               <View style={styles.switchLabelWrap}>
                 <AppIcon name="pricetag-outline" size={18} color={COLORS.accent} />
-                <Text style={styles.switchLabel}>Disponível para Venda</Text>
+                <Text style={styles.switchLabel}>Disponível para venda</Text>
               </View>
               <Switch
                 value={isSale}
@@ -459,7 +459,7 @@ export default function AddListingDetailsScreen({ navigation, route }) {
                 ) : null}
 
                 <AppInput
-                  label="Preço de Venda (R$)"
+                  label="Preço de venda (R$)"
                   placeholder="Ex: 25.00"
                   keyboardType="numeric"
                   value={price}
@@ -472,7 +472,7 @@ export default function AddListingDetailsScreen({ navigation, route }) {
             <View style={[styles.switchRow, { borderBottomWidth: 0, paddingBottom: 0 }]}>
               <View style={styles.switchLabelWrap}>
                 <AppIcon name="gift-outline" size={18} color={COLORS.donation} />
-                <Text style={styles.switchLabel}>Disponível para Doação</Text>
+                <Text style={styles.switchLabel}>Disponível para doação</Text>
               </View>
               <Switch
                 value={isDonation}
@@ -487,7 +487,7 @@ export default function AddListingDetailsScreen({ navigation, route }) {
             <View style={styles.conditionHeader}>
               <View style={styles.conditionTitleRow}>
                 <Text style={[styles.sectionHeader, { marginBottom: 0 }]}>
-                  Estado de Conservação
+                  Estado de conservação
                 </Text>
                 {analyzingAi ? (
                   <AppIcon name="lock-closed-outline" size={15} color={COLORS.accent} />
@@ -495,7 +495,7 @@ export default function AddListingDetailsScreen({ navigation, route }) {
               </View>
 
               {analyzingAi ? (
-                <StatusBadge label="IA Analisando..." tone="accent" />
+                <StatusBadge label="IA analisando..." tone="accent" />
               ) : conditionOrigin === 'IA' ? (
                 <StatusBadge label="Sugerido por IA" tone="primary" icon="shield-checkmark-outline" />
               ) : null}
@@ -533,7 +533,7 @@ export default function AddListingDetailsScreen({ navigation, route }) {
           </PaperCard>
 
           <AppButton
-            title="Publicar Anúncio"
+            title="Publicar anúncio"
             variant="secondary"
             icon="checkmark-circle-outline"
             onPress={handlePublish}

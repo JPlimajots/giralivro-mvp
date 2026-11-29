@@ -17,16 +17,32 @@ import {
 import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from '../services/supabase';
 import { getOrCreateConversation } from '../services/chatService';
+import { getAddressFromCep } from '../services/cep';
 import { COLORS, FONTS, RADII, SHADOWS, SPACING } from '../constants/theme';
 import { AppIcon, PaperCard, StatusBadge, AppButton } from '../components/ui';
 
 const { width: screenWidth } = Dimensions.get('window');
+
+function formatConditionLabel(raw = '') {
+  const map = {
+    NOVO: 'Novo',
+    EXCELENTE: 'Excelente',
+    BOM: 'Bom',
+    RUIM: 'Ruim',
+    PESSIMO: 'Péssimo',
+    PÉSSIMO: 'Péssimo',
+    COM_MARCAS: 'Com marcas',
+  };
+  const key = String(raw || '').trim().toUpperCase();
+  return map[key] || raw || 'Excelente';
+}
 
 export default function BookDetailsScreen({ route, navigation }) {
   const insets = useSafeAreaInsets();
   const listing = route.params?.listing || route.params?.book;
   const [favorite, setFavorite] = useState(false);
   const [seller, setSeller] = useState(null);
+  const [sellerLocation, setSellerLocation] = useState('');
   const [activeSlide, setActiveSlide] = useState(0);
   const [currentUser, setCurrentUser] = useState(null);
   const [startingChat, setStartingChat] = useState(false);
@@ -57,7 +73,15 @@ export default function BookDetailsScreen({ route, navigation }) {
             .eq('id', listing.user_id)
             .single();
 
-          if (data) setSeller(data);
+          if (data) {
+            setSeller(data);
+            if (data.zip_code) {
+              try {
+                const addr = await getAddressFromCep(data.zip_code);
+                if (addr?.formatted) setSellerLocation(addr.formatted);
+              } catch (e) {}
+            }
+          }
         } catch (e) {
           console.log('Error fetching seller info:', e);
         }
@@ -126,15 +150,15 @@ export default function BookDetailsScreen({ route, navigation }) {
   const images = rawCover.includes(',') ? rawCover.split(',') : rawCover ? [rawCover] : [];
   const bookGenre = listing.books?.genre || listing.genre || 'Não especificado';
   const modality = listing.transaction_type || listing.modality || 'DISPONÍVEL';
-  const condition = listing.condition || 'Excelente';
+  const condition = formatConditionLabel(listing.condition || 'Excelente');
   const price = listing.price;
   const formattedPrice =
     modality === 'DOACAO' || modality === 'DOAÇÃO'
-      ? 'Gratuito (Doação)'
+      ? 'Gratuito (doação)'
       : modality === 'TROCA'
-        ? 'Disponível para Troca'
+        ? 'Disponível para troca'
         : modality === 'VENDA OU TROCA'
-          ? `R$ ${Number(price || 0).toFixed(2).replace('.', ',')} ou Troca`
+          ? `R$ ${Number(price || 0).toFixed(2).replace('.', ',')} ou troca`
           : price
             ? `R$ ${Number(price).toFixed(2).replace('.', ',')}`
             : 'Disponível';
@@ -259,13 +283,6 @@ export default function BookDetailsScreen({ route, navigation }) {
               ))}
             </View>
           ) : null}
-
-          {images.length > 0 ? (
-            <View style={styles.zoomHintPill}>
-              <AppIcon name="expand-outline" size={13} color={COLORS.subtitle} />
-              <Text style={styles.zoomHintText}>Toque para ampliar</Text>
-            </View>
-          ) : null}
         </PaperCard>
 
         {/* Bloco Principal de Título & Badges */}
@@ -362,17 +379,19 @@ export default function BookDetailsScreen({ route, navigation }) {
           ) : null}
         </PaperCard>
 
-        {/* Bento Metadados (Localização & Gênero) */}
+        {/* Bento Metadados (apenas dados reais) */}
         <View style={styles.metaGrid}>
-          <PaperCard variant="default" padding={SPACING.md} style={styles.metaCard}>
-            <View style={styles.metaIconBox}>
-              <AppIcon name="location-outline" size={18} color={COLORS.primary} />
-            </View>
-            <Text style={styles.metaLabel}>Localização</Text>
-            <Text style={styles.metaValue} numberOfLines={2}>
-              Comunidade GiraLivro
-            </Text>
-          </PaperCard>
+          {sellerLocation ? (
+            <PaperCard variant="default" padding={SPACING.md} style={styles.metaCard}>
+              <View style={styles.metaIconBox}>
+                <AppIcon name="location-outline" size={18} color={COLORS.primary} />
+              </View>
+              <Text style={styles.metaLabel}>Região do anunciante</Text>
+              <Text style={styles.metaValue} numberOfLines={2}>
+                {sellerLocation}
+              </Text>
+            </PaperCard>
+          ) : null}
 
           <PaperCard variant="default" padding={SPACING.md} style={styles.metaCard}>
             <View style={[styles.metaIconBox, { backgroundColor: COLORS.secondaryLight }]}>
@@ -385,9 +404,9 @@ export default function BookDetailsScreen({ route, navigation }) {
           </PaperCard>
         </View>
 
-        {/* Descrição do Anúncio */}
+        {/* Descrição do anúncio */}
         <PaperCard variant="default" padding={SPACING.lg} style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Descrição do Anúncio</Text>
+          <Text style={styles.sectionTitle}>Descrição do anúncio</Text>
           <Text style={styles.description}>
             {listing.observations ||
               listing.description ||
@@ -420,7 +439,7 @@ export default function BookDetailsScreen({ route, navigation }) {
       {!isOwner && isAvailable ? (
         <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <AppButton
-            title="Conversar no Chat"
+            title="Conversar no chat"
             icon="chatbubble-ellipses-outline"
             onPress={handleStartChat}
             loading={startingChat}

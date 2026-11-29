@@ -62,7 +62,9 @@ export default function ProfileScreen({ navigation }) {
 
       if (zip) {
         const addr = await getAddressFromCep(zip);
-        setLocationName(addr?.formatted ? `${addr.formatted} (${zip})` : `CEP ${zip}`);
+        const cleanZip = String(zip).replace(/\D/g, '');
+        const maskedZip = cleanZip.length === 8 ? `${cleanZip.slice(0, 5)}-${cleanZip.slice(5)}` : zip;
+        setLocationName(addr?.formatted || `CEP ${maskedZip}`);
       } else {
         setLocationName('');
       }
@@ -129,7 +131,9 @@ export default function ProfileScreen({ navigation }) {
 
       if (cleanCep) {
         const addr = await getAddressFromCep(cleanCep);
-        setLocationName(addr?.formatted ? `${addr.formatted} (${cleanCep})` : `CEP ${cleanCep}`);
+        const digits = String(cleanCep).replace(/\D/g, '');
+        const masked = digits.length === 8 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : cleanCep;
+        setLocationName(addr?.formatted || `CEP ${masked}`);
       } else {
         setLocationName('');
       }
@@ -179,7 +183,7 @@ export default function ProfileScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Meu Perfil</Text>
+        <Text style={styles.headerTitle}>Meu perfil</Text>
         <Pressable
           onPress={() => setEditModalVisible(true)}
           accessibilityLabel="Editar perfil"
@@ -226,11 +230,11 @@ export default function ProfileScreen({ navigation }) {
 
             {profile?.objectives && profile.objectives.length > 0 ? (
               <View style={styles.infoRow}>
-                <AppIcon name="sparkles-outline" size={16} color={COLORS.accent} />
+                <AppIcon name="compass-outline" size={16} color={COLORS.accent} />
                 <Text style={styles.infoText}>
                   Objetivos:{' '}
                   {profile.objectives
-                    .map((o) => o.charAt(0).toUpperCase() + o.slice(1))
+                    .map((o, idx) => (idx === 0 ? o.charAt(0).toUpperCase() + o.slice(1) : o.toLowerCase()))
                     .join(', ')}
                 </Text>
               </View>
@@ -242,7 +246,7 @@ export default function ProfileScreen({ navigation }) {
         <PaperCard variant="tintGreen" padding={SPACING.lg}>
           <View style={styles.impactHeader}>
             <AppIcon name="leaf-outline" size={20} color={COLORS.secondary} />
-            <Text style={styles.impactTitle}>Seu Impacto GiraLivro</Text>
+            <Text style={styles.impactTitle}>Seu impacto no GiraLivro</Text>
           </View>
 
           <Text style={styles.impactMessage}>
@@ -267,13 +271,13 @@ export default function ProfileScreen({ navigation }) {
         </PaperCard>
 
         {/* Menu agrupado Paper Cut */}
-        <Text style={styles.sectionTitle}>Sua Estante e Desejos</Text>
+        <Text style={styles.sectionTitle}>Sua estante e desejos</Text>
         <PaperCard variant="default" padding={0} style={styles.menuCard}>
           <MenuRow
             icon="library-outline"
             iconBg={COLORS.primaryLight}
             iconColor={COLORS.primary}
-            title="Gerenciar Minha Estante"
+            title="Gerenciar minha estante"
             subtitle="Veja, marque como negociado ou edite anúncios"
             onPress={() => navigation.navigate('MyVirtualShelf')}
           />
@@ -298,7 +302,7 @@ export default function ProfileScreen({ navigation }) {
         </PaperCard>
 
         <AppButton
-          title="Sair da Conta"
+          title="Sair da conta"
           variant="dangerSoft"
           icon="log-out-outline"
           onPress={() => setLogoutModalVisible(true)}
@@ -322,17 +326,17 @@ export default function ProfileScreen({ navigation }) {
           <Pressable style={{ flex: 1 }} onPress={() => setEditModalVisible(false)} />
           <View style={[styles.sheetContainer, { paddingBottom: Math.max(insets.bottom, 20) }]}>
             <View style={styles.dragHandle} />
-            <Text style={styles.modalTitle}>Editar Dados do Perfil</Text>
+            <Text style={styles.modalTitle}>Editar dados do perfil</Text>
 
             <ScrollView showsVerticalScrollIndicator={false}>
               <AppInput
-                label="Nome Completo"
+                label="Nome completo"
                 value={editName}
                 onChangeText={setEditName}
                 placeholder="Seu nome"
               />
               <AppInput
-                label="WhatsApp para Contato (Opcional)"
+                label="WhatsApp para contato (opcional)"
                 value={editWhatsapp}
                 onChangeText={setEditWhatsapp}
                 placeholder="Ex: 81988887777"
@@ -346,7 +350,7 @@ export default function ProfileScreen({ navigation }) {
                 keyboardType="numeric"
               />
 
-              <Text style={styles.objectivesLabel}>Objetivos de Uso</Text>
+              <Text style={styles.objectivesLabel}>Objetivos de uso</Text>
               <View style={styles.objectivesWrap}>
                 {['comprar', 'vender', 'trocar', 'doar'].map((obj) => {
                   const isSelected = editObjectives.includes(obj);
@@ -400,7 +404,7 @@ export default function ProfileScreen({ navigation }) {
             <View style={styles.logoutIconCircle}>
               <AppIcon name="log-out-outline" size={24} color={COLORS.danger} />
             </View>
-            <Text style={styles.confirmTitle}>Sair da Conta</Text>
+            <Text style={styles.confirmTitle}>Sair da conta</Text>
             <Text style={styles.confirmDesc}>
               Deseja realmente encerrar sua sessão no GiraLivro?
             </Text>
@@ -415,7 +419,7 @@ export default function ProfileScreen({ navigation }) {
                 style={{ flex: 1 }}
               />
               <AppButton
-                title="Sair Agora"
+                title="Sair agora"
                 variant="danger"
                 size="md"
                 loading={loggingOut}

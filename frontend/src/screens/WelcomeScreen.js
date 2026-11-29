@@ -60,7 +60,7 @@ export default function WelcomeScreen({ navigation }) {
             hitSlop={8}
             accessibilityRole="button"
           >
-            <Text style={styles.loginLink}>Fazer Login</Text>
+            <Text style={styles.loginLink}>Fazer login</Text>
           </Pressable>
         </View>
 

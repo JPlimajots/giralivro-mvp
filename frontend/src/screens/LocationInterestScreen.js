@@ -152,7 +152,7 @@ export default function LocationInterestScreen({ navigation, route }) {
 
         <PaperCard variant="default" padding={SPACING.md} style={{ marginBottom: SPACING.md }}>
           <AppButton
-            title="Usar Localização Atual (GPS)"
+            title="Usar localização atual (GPS)"
             variant="outline"
             icon="locate-outline"
             size="md"
@@ -203,9 +203,9 @@ export default function LocationInterestScreen({ navigation, route }) {
         </PaperCard>
 
         <PaperCard variant="default" padding={SPACING.md}>
-          <Text style={styles.genreTitle}>Gêneros Literários Favoritos</Text>
+          <Text style={styles.genreTitle}>Gêneros literários favoritos</Text>
           <Text style={styles.genreSubtitle}>
-            Quais histórias você quer encontrar? (Opcional)
+            Quais histórias você quer encontrar? (opcional)
           </Text>
 
           <View style={styles.genreContainer}>

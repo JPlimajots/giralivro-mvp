@@ -126,7 +126,7 @@ export default function AddBookPhotoScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <AppHeader
-        title="Fotos do Livro"
+        title="Fotos do livro"
         subtitle="Passo 1 de 2"
         onBack={() => navigation.goBack()}
       />
@@ -181,7 +181,7 @@ export default function AddBookPhotoScreen({ navigation }) {
         ))}
 
         <AppButton
-          title={uploading ? uploadStepText || 'Enviando fotos...' : 'Avançar para Detalhes'}
+          title={uploading ? uploadStepText || 'Enviando fotos...' : 'Avançar para detalhes'}
           iconRight="arrow-forward"
           onPress={handleContinue}
           loading={uploading}
@@ -196,7 +196,7 @@ export default function AddBookPhotoScreen({ navigation }) {
             <ActivityIndicator size="large" color={COLORS.primary} style={{ marginBottom: 14 }} />
             <View style={styles.loadingTitleRow}>
               <AppIcon name="cloud-upload-outline" size={20} color={COLORS.primary} />
-              <Text style={styles.loadingTitle}>Salvando Fotos...</Text>
+              <Text style={styles.loadingTitle}>Salvando fotos...</Text>
             </View>
             <Text style={styles.loadingSubtitle}>
               {uploadStepText || 'Enviando imagens para o servidor'}

@@ -131,7 +131,7 @@ export default function EditListingScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <AppHeader title="Editar Anúncio" onBack={() => navigation.goBack()} />
+      <AppHeader title="Editar anúncio" onBack={() => navigation.goBack()} />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -139,8 +139,8 @@ export default function EditListingScreen({ navigation, route }) {
       >
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <PaperCard variant="default" padding={SPACING.md}>
-            <Text style={styles.sectionHeader}>Dados da Obra</Text>
-            <AppInput label="Título da Obra *" value={title} onChangeText={setTitle} />
+            <Text style={styles.sectionHeader}>Dados da obra</Text>
+            <AppInput label="Título da obra *" value={title} onChangeText={setTitle} />
             <AppInput
               label="Autor(a) *"
               value={author}
@@ -150,7 +150,7 @@ export default function EditListingScreen({ navigation, route }) {
           </PaperCard>
 
           <PaperCard variant="default" padding={SPACING.md}>
-            <Text style={styles.sectionHeader}>Gênero Principal *</Text>
+            <Text style={styles.sectionHeader}>Gênero principal *</Text>
             <View style={styles.chipsWrap}>
               {CATEGORIES.map((cat) => (
                 <Chip
@@ -164,11 +164,11 @@ export default function EditListingScreen({ navigation, route }) {
           </PaperCard>
 
           <PaperCard variant="default" padding={SPACING.md}>
-            <Text style={styles.sectionHeader}>Modalidades de Negociação</Text>
+            <Text style={styles.sectionHeader}>Modalidades de negociação</Text>
             <View style={styles.switchRow}>
               <View style={styles.switchLabelWrap}>
                 <AppIcon name="repeat-outline" size={18} color={COLORS.secondary} />
-                <Text style={styles.switchLabel}>Disponível para Troca</Text>
+                <Text style={styles.switchLabel}>Disponível para troca</Text>
               </View>
               <Switch
                 value={isTrade}
@@ -180,7 +180,7 @@ export default function EditListingScreen({ navigation, route }) {
             <View style={styles.switchRow}>
               <View style={styles.switchLabelWrap}>
                 <AppIcon name="pricetag-outline" size={18} color={COLORS.accent} />
-                <Text style={styles.switchLabel}>Disponível para Venda</Text>
+                <Text style={styles.switchLabel}>Disponível para venda</Text>
               </View>
               <Switch
                 value={isSale}
@@ -192,7 +192,7 @@ export default function EditListingScreen({ navigation, route }) {
             {isSale ? (
               <View style={styles.priceWrap}>
                 <AppInput
-                  label="Preço de Venda (R$)"
+                  label="Preço de venda (R$)"
                   keyboardType="numeric"
                   value={price}
                   onChangeText={setPrice}
@@ -204,7 +204,7 @@ export default function EditListingScreen({ navigation, route }) {
             <View style={[styles.switchRow, { borderBottomWidth: 0, paddingBottom: 0 }]}>
               <View style={styles.switchLabelWrap}>
                 <AppIcon name="gift-outline" size={18} color={COLORS.donation} />
-                <Text style={styles.switchLabel}>Disponível para Doação</Text>
+                <Text style={styles.switchLabel}>Disponível para doação</Text>
               </View>
               <Switch
                 value={isDonation}
@@ -215,7 +215,7 @@ export default function EditListingScreen({ navigation, route }) {
           </PaperCard>
 
           <PaperCard variant="default" padding={SPACING.md}>
-            <Text style={styles.sectionHeader}>Estado de Conservação</Text>
+            <Text style={styles.sectionHeader}>Estado de conservação</Text>
             <View style={styles.chipsWrap}>
               {['Novo', 'Excelente', 'Com marcas'].map((c) => (
                 <Chip
@@ -229,7 +229,7 @@ export default function EditListingScreen({ navigation, route }) {
           </PaperCard>
 
           <AppButton
-            title="Salvar Alterações"
+            title="Salvar alterações"
             icon="checkmark-outline"
             onPress={handleUpdate}
             loading={updating}

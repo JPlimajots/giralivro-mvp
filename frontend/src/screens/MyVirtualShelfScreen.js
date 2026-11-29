@@ -122,7 +122,7 @@ export default function MyVirtualShelfScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <AppHeader
-        title="Estante Virtual"
+        title="Estante virtual"
         onBack={() => navigation.navigate('HomeLogado')}
         rightElement={
           <Pressable
@@ -296,7 +296,7 @@ export default function MyVirtualShelfScreen({ navigation }) {
             Ajude outros leitores e ganhe espaço em casa disponibilizando seus exemplares.
           </Text>
           <AppButton
-            title="Publicar Outro Livro"
+            title="Publicar outro livro"
             icon="add-circle-outline"
             size="md"
             onPress={() => navigation.navigate('AddBookPhoto')}

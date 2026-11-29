@@ -59,7 +59,7 @@ export default function ForgotPasswordScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <AppHeader title="Recuperar Senha" onBack={() => navigation.goBack()} />
+      <AppHeader title="Recuperar senha" onBack={() => navigation.goBack()} />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -124,7 +124,7 @@ export default function ForgotPasswordScreen({ navigation }) {
             />
 
             <AppButton
-              title="Enviar Instruções"
+              title="Enviar instruções"
               icon="send-outline"
               onPress={handleSendResetEmail}
               loading={loading}

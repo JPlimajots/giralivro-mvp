@@ -159,7 +159,7 @@ export default function SignUpScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <AppHeader title="Criar Conta" onBack={() => navigation.goBack()} />
+      <AppHeader title="Criar conta" onBack={() => navigation.goBack()} />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -177,7 +177,7 @@ export default function SignUpScreen({ navigation, route }) {
 
           <PaperCard variant="default" padding={SPACING.lg}>
             <AppInput
-              label="Nome Completo"
+              label="Nome completo"
               icon="person-outline"
               placeholder="Ex: Camila Silva"
               autoComplete="name"
@@ -207,7 +207,7 @@ export default function SignUpScreen({ navigation, route }) {
             />
 
             <AppInput
-              label="CEP de Entrega / Troca"
+              label="CEP de entrega / troca"
               icon="location-outline"
               placeholder="51020-010"
               keyboardType="numeric"
@@ -235,7 +235,7 @@ export default function SignUpScreen({ navigation, route }) {
             ) : null}
 
             <AppButton
-              title="Concluir Cadastro"
+              title="Concluir cadastro"
               variant="secondary"
               icon="checkmark-circle-outline"
               onPress={handleSignUp}
@@ -247,7 +247,7 @@ export default function SignUpScreen({ navigation, route }) {
           <View style={styles.footerLinkContainer}>
             <Text style={styles.footerText}>Já tem uma conta? </Text>
             <Pressable onPress={() => navigation.navigate('Login')} hitSlop={8}>
-              <Text style={styles.footerLink}>Fazer Login</Text>
+              <Text style={styles.footerLink}>Fazer login</Text>
             </Pressable>
           </View>
         </ScrollView>

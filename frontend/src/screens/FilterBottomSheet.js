@@ -87,14 +87,14 @@ export default function FilterBottomSheet({
           <View style={styles.dragHandle} />
 
           <View style={styles.header}>
-            <Text style={styles.title}>Filtrar Busca</Text>
+            <Text style={styles.title}>Filtrar busca</Text>
             <Pressable onPress={handleReset} hitSlop={10}>
               <Text style={styles.resetText}>Limpar</Text>
             </Pressable>
           </View>
 
           <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
-            <Text style={styles.sectionTitle}>Modalidade de Aquisição</Text>
+            <Text style={styles.sectionTitle}>Modalidade de aquisição</Text>
             <View style={styles.chipsContainer}>
               {MODALITIES.map((modality) => (
                 <Chip
@@ -106,7 +106,7 @@ export default function FilterBottomSheet({
               ))}
             </View>
 
-            <Text style={styles.sectionTitle}>Distância Máxima (GPS)</Text>
+            <Text style={styles.sectionTitle}>Distância máxima (GPS)</Text>
             <View style={styles.chipsContainer}>
               {DISTANCES.map((d) => (
                 <Chip
@@ -118,7 +118,7 @@ export default function FilterBottomSheet({
               ))}
             </View>
 
-            <Text style={styles.sectionTitle}>Gênero Literário</Text>
+            <Text style={styles.sectionTitle}>Gênero literário</Text>
             <View style={styles.chipsContainer}>
               {GENRES.map((g) => (
                 <Chip
@@ -132,7 +132,7 @@ export default function FilterBottomSheet({
           </ScrollView>
 
           <View style={styles.footer}>
-            <AppButton title="Aplicar Filtros" onPress={handleApply} />
+            <AppButton title="Aplicar filtros" onPress={handleApply} />
           </View>
         </View>
       </View>

@@ -511,7 +511,7 @@ export default function ChatConversationScreen({ navigation, route }) {
 
             {!reportStep ? (
               <>
-                <Text style={styles.sheetTitle}>Segurança da Conversa</Text>
+                <Text style={styles.sheetTitle}>Segurança da conversa</Text>
 
                 <Pressable
                   style={styles.sheetOption}

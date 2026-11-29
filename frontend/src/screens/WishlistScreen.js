@@ -196,7 +196,7 @@ export default function WishlistScreen({ navigation }) {
             icon="heart-outline"
             title="Sua wishlist está vazia"
             description="Cadastre títulos que você gostaria de trocar, comprar ou receber por doação."
-            actionLabel="Adicionar Livro Desejado"
+            actionLabel="Adicionar livro desejado"
             onAction={() => setModalVisible(true)}
           />
         </View>
@@ -227,7 +227,7 @@ export default function WishlistScreen({ navigation }) {
           <View style={[styles.modalContent, { paddingBottom: Math.max(insets.bottom, 20) }]}>
             <View style={styles.dragHandle} />
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Novo Desejo de Leitura</Text>
+              <Text style={styles.modalTitle}>Novo desejo de leitura</Text>
               <Pressable
                 onPress={() => setModalVisible(false)}
                 hitSlop={10}
@@ -238,21 +238,21 @@ export default function WishlistScreen({ navigation }) {
             </View>
 
             <AppInput
-              label="Título do Livro *"
+              label="Título do livro *"
               placeholder="Ex: O Senhor dos Anéis"
               value={bookTitle}
               onChangeText={setBookTitle}
             />
 
             <AppInput
-              label="Autor (Opcional)"
+              label="Autor (opcional)"
               placeholder="Ex: J.R.R. Tolkien"
               value={author}
               onChangeText={setAuthor}
             />
 
             <AppButton
-              title="Salvar na Wishlist"
+              title="Salvar na wishlist"
               icon="heart-outline"
               onPress={handleAddItem}
               loading={submitting}
