@@ -43,6 +43,8 @@ CREATE TABLE IF NOT EXISTS public.books (
     cover_image_url TEXT,
     description TEXT,
     genre TEXT,
+    amazon_price NUMERIC(10,2),
+    amazon_url TEXT,
     page_count INT,
     publisher TEXT,
     published_year INT,

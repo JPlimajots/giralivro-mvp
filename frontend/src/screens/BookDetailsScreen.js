@@ -149,6 +149,11 @@ export default function BookDetailsScreen({ route, navigation }) {
     '';
   const images = rawCover.includes(',') ? rawCover.split(',') : rawCover ? [rawCover] : [];
   const bookGenre = listing.books?.genre || listing.genre || 'Não especificado';
+  const genreList = String(bookGenre)
+    .split(',')
+    .map((g) => g.trim())
+    .filter(Boolean);
+  const bookIsbn = listing.books?.isbn || listing.isbn || '';
   const modality = listing.transaction_type || listing.modality || 'DISPONÍVEL';
   const condition = formatConditionLabel(listing.condition || 'Excelente');
   const price = listing.price;
@@ -429,30 +434,58 @@ export default function BookDetailsScreen({ route, navigation }) {
           ) : null}
         </PaperCard>
 
-        {/* Bento Metadados (apenas dados reais) */}
-        <View style={styles.metaGrid}>
-          {sellerLocation ? (
-            <PaperCard variant="default" padding={SPACING.md} style={styles.metaCard}>
-              <View style={styles.metaIconBox}>
-                <AppIcon name="location-outline" size={18} color={COLORS.primary} />
-              </View>
-              <Text style={styles.metaLabel}>Região do anunciante</Text>
-              <Text style={styles.metaValue} numberOfLines={2}>
-                {sellerLocation}
-              </Text>
-            </PaperCard>
-          ) : null}
-
-          <PaperCard variant="default" padding={SPACING.md} style={styles.metaCard}>
+        {/* Ficha técnica compacta (aproveita largura total e suporta múltiplos gêneros) */}
+        <PaperCard variant="default" padding={SPACING.md} style={styles.metaListCard}>
+          <View style={styles.metaRow}>
             <View style={[styles.metaIconBox, { backgroundColor: COLORS.secondaryLight }]}>
               <AppIcon name="bookmarks-outline" size={18} color={COLORS.secondary} />
             </View>
-            <Text style={styles.metaLabel}>Gênero</Text>
-            <Text style={styles.metaValue} numberOfLines={2}>
-              {bookGenre}
-            </Text>
-          </PaperCard>
-        </View>
+            <View style={styles.metaRowBody}>
+              <Text style={styles.metaLabel}>
+                {genreList.length > 1 ? 'Gêneros' : 'Gênero'}
+              </Text>
+              <View style={styles.genrePillsRow}>
+                {genreList.map((g) => (
+                  <View key={g} style={styles.genrePill}>
+                    <Text style={styles.genrePillText}>{g}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          </View>
+
+          {sellerLocation ? (
+            <>
+              <View style={styles.metaDivider} />
+              <View style={styles.metaRow}>
+                <View style={styles.metaIconBox}>
+                  <AppIcon name="location-outline" size={18} color={COLORS.primary} />
+                </View>
+                <View style={styles.metaRowBody}>
+                  <Text style={styles.metaLabel}>Região do anunciante</Text>
+                  <Text style={styles.metaValue}>{sellerLocation}</Text>
+                </View>
+              </View>
+            </>
+          ) : null}
+
+          {bookIsbn ? (
+            <>
+              <View style={styles.metaDivider} />
+              <View style={styles.metaRow}>
+                <View style={[styles.metaIconBox, { backgroundColor: COLORS.surfaceMuted }]}>
+                  <AppIcon name="barcode-outline" size={18} color={COLORS.subtitle} />
+                </View>
+                <View style={styles.metaRowBody}>
+                  <Text style={styles.metaLabel}>ISBN</Text>
+                  <Text style={[styles.metaValue, { fontVariant: ['tabular-nums'] }]}>
+                    {bookIsbn}
+                  </Text>
+                </View>
+              </View>
+            </>
+          ) : null}
+        </PaperCard>
 
         {/* Descrição do anúncio */}
         <PaperCard variant="default" padding={SPACING.lg} style={styles.sectionCard}>
@@ -858,17 +891,25 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.subtitle,
   },
-  metaGrid: {
-    flexDirection: 'row',
-    gap: SPACING.sm,
+  metaListCard: {
+    gap: 12,
   },
-  metaCard: {
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  metaRowBody: {
     flex: 1,
-    gap: 6,
+    gap: 4,
+  },
+  metaDivider: {
+    height: 1,
+    backgroundColor: COLORS.border,
   },
   metaIconBox: {
-    width: 34,
-    height: 34,
+    width: 38,
+    height: 38,
     borderRadius: RADII.sm,
     backgroundColor: COLORS.primaryLight,
     alignItems: 'center',
@@ -883,6 +924,24 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.semibold,
     fontSize: 14,
     color: COLORS.text,
+  },
+  genrePillsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  genrePill: {
+    backgroundColor: COLORS.surfaceTintGreen,
+    borderWidth: 1,
+    borderColor: '#CBE7D3',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADII.pill,
+  },
+  genrePillText: {
+    fontFamily: FONTS.semibold,
+    fontSize: 12,
+    color: COLORS.secondary,
   },
   sectionTitle: {
     fontFamily: FONTS.title,
