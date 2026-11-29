@@ -96,7 +96,7 @@ export default function HomeScreen({ navigation }) {
 
       const { data: listingsData, error } = await supabase
         .from('listings')
-        .select('*, books(id, title, author, cover_image_url, genre, isbn)')
+        .select('*, books(id, title, author, cover_image_url, genre, isbn, amazon_price, amazon_url)')
         .eq('status', 'ATIVO')
         .order('created_at', { ascending: false })
         .limit(20);
