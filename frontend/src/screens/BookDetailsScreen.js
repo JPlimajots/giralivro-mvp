@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -44,8 +44,12 @@ export default function BookDetailsScreen({ route, navigation }) {
   const [seller, setSeller] = useState(null);
   const [sellerLocation, setSellerLocation] = useState('');
   const [activeSlide, setActiveSlide] = useState(0);
+  const [galleryWidth, setGalleryWidth] = useState(screenWidth - SPACING.md * 2);
   const [currentUser, setCurrentUser] = useState(null);
   const [startingChat, setStartingChat] = useState(false);
+
+  const galleryScrollRef = useRef(null);
+  const fullscreenScrollRef = useRef(null);
 
   // Modal de Fotos em Tela Cheia
   const [modalVisible, setModalVisible] = useState(false);
@@ -197,6 +201,18 @@ export default function BookDetailsScreen({ route, navigation }) {
     listing?.status === 'Disponível' || listing?.status === 'ATIVO' || !listing?.status;
   const sellerInitial = (seller?.full_name || 'L').trim().charAt(0).toUpperCase();
 
+  const goToSlide = (nextIdx) => {
+    if (nextIdx < 0 || nextIdx >= images.length) return;
+    setActiveSlide(nextIdx);
+    galleryScrollRef.current?.scrollTo({ x: nextIdx * galleryWidth, animated: true });
+  };
+
+  const goToFullscreenSlide = (nextIdx) => {
+    if (nextIdx < 0 || nextIdx >= images.length) return;
+    setFullscreenIndex(nextIdx);
+    fullscreenScrollRef.current?.scrollTo({ x: nextIdx * screenWidth, animated: true });
+  };
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* Barra superior limpa */}
@@ -240,50 +256,113 @@ export default function BookDetailsScreen({ route, navigation }) {
         showsVerticalScrollIndicator={false}
       >
         {/* Galeria em Moldura Paper Cut */}
-        <PaperCard variant="default" padding={0} radius={RADII.xl} style={styles.galleryCard}>
-          {images.length > 0 ? (
-            <ScrollView
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              onMomentumScrollEnd={(e) => {
-                const w = screenWidth - SPACING.md * 2;
-                const slide = Math.round(e.nativeEvent.contentOffset.x / w);
-                setActiveSlide(slide);
-              }}
-            >
-              {images.map((img, index) => (
+        <View
+          style={styles.galleryCard}
+          onLayout={(e) => {
+            const w = e.nativeEvent.layout.width;
+            if (w > 0 && Math.abs(w - galleryWidth) > 1) {
+              setGalleryWidth(w);
+            }
+          }}
+        >
+          <View style={styles.galleryStage}>
+            {images.length > 0 ? (
+              <ScrollView
+                ref={galleryScrollRef}
+                horizontal
+                pagingEnabled
+                showsHorizontalScrollIndicator={false}
+                onMomentumScrollEnd={(e) => {
+                  if (galleryWidth > 0) {
+                    const slide = Math.round(e.nativeEvent.contentOffset.x / galleryWidth);
+                    setActiveSlide(slide);
+                  }
+                }}
+              >
+                {images.map((img, index) => (
+                  <Pressable
+                    key={index}
+                    onPress={() => {
+                      setFullscreenIndex(index);
+                      setModalVisible(true);
+                    }}
+                    accessibilityLabel="Ver foto em tela cheia"
+                    style={[styles.slideWrap, { width: galleryWidth }]}
+                  >
+                    <Image
+                      source={{ uri: img }}
+                      style={styles.framedCover}
+                      resizeMode="cover"
+                    />
+                  </Pressable>
+                ))}
+              </ScrollView>
+            ) : (
+              <View style={styles.emptyCoverBox}>
+                <AppIcon name="book-outline" size={56} color={COLORS.primary} />
+              </View>
+            )}
+
+            {images.length > 1 ? (
+              <>
                 <Pressable
-                  key={index}
-                  onPress={() => {
-                    setFullscreenIndex(index);
-                    setModalVisible(true);
-                  }}
-                  accessibilityLabel="Toque para ver a foto em tela cheia"
-                  style={[styles.slideWrap, { width: screenWidth - SPACING.md * 2 }]}
+                  onPress={() => goToSlide(activeSlide - 1)}
+                  disabled={activeSlide === 0}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Foto anterior"
+                  style={({ pressed }) => [
+                    styles.arrowBtn,
+                    styles.arrowLeft,
+                    activeSlide === 0 && styles.arrowDisabled,
+                    pressed && activeSlide > 0 && styles.pressedSoft,
+                  ]}
                 >
-                  <Image
-                    source={{ uri: img }}
-                    style={styles.framedCover}
-                    resizeMode="cover"
+                  <AppIcon
+                    name="chevron-back"
+                    size={20}
+                    color={activeSlide === 0 ? COLORS.disabled : COLORS.text}
                   />
                 </Pressable>
-              ))}
-            </ScrollView>
-          ) : (
-            <View style={styles.emptyCoverBox}>
-              <AppIcon name="book-outline" size={56} color={COLORS.primary} />
-            </View>
-          )}
+
+                <Pressable
+                  onPress={() => goToSlide(activeSlide + 1)}
+                  disabled={activeSlide === images.length - 1}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Próxima foto"
+                  style={({ pressed }) => [
+                    styles.arrowBtn,
+                    styles.arrowRight,
+                    activeSlide === images.length - 1 && styles.arrowDisabled,
+                    pressed && activeSlide < images.length - 1 && styles.pressedSoft,
+                  ]}
+                >
+                  <AppIcon
+                    name="chevron-forward"
+                    size={20}
+                    color={activeSlide === images.length - 1 ? COLORS.disabled : COLORS.text}
+                  />
+                </Pressable>
+              </>
+            ) : null}
+          </View>
 
           {images.length > 1 ? (
             <View style={styles.pagination}>
               {images.map((_, i) => (
-                <View key={i} style={[styles.dot, i === activeSlide && styles.dotActive]} />
+                <Pressable
+                  key={i}
+                  onPress={() => goToSlide(i)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Ir para foto ${i + 1}`}
+                  style={[styles.dot, i === activeSlide && styles.dotActive]}
+                />
               ))}
             </View>
           ) : null}
-        </PaperCard>
+        </View>
 
         {/* Bloco Principal de Título & Badges */}
         <PaperCard variant="default" padding={SPACING.lg} style={styles.sectionCard}>
@@ -474,27 +553,59 @@ export default function BookDetailsScreen({ route, navigation }) {
             <View style={{ width: 44 }} />
           </View>
 
-          <ScrollView
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            contentOffset={{ x: fullscreenIndex * screenWidth, y: 0 }}
-            onMomentumScrollEnd={(e) => {
-              const idx = Math.round(e.nativeEvent.contentOffset.x / screenWidth);
-              setFullscreenIndex(idx);
-            }}
-            style={{ flex: 1 }}
-          >
-            {images.map((img, index) => (
-              <View key={`full-${index}`} style={styles.fullscreenSlide}>
-                <Image
-                  source={{ uri: img }}
-                  style={styles.fullscreenImage}
-                  resizeMode="contain"
-                />
-              </View>
-            ))}
-          </ScrollView>
+          <View style={{ flex: 1, position: 'relative' }}>
+            <ScrollView
+              ref={fullscreenScrollRef}
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              contentOffset={{ x: fullscreenIndex * screenWidth, y: 0 }}
+              onMomentumScrollEnd={(e) => {
+                const idx = Math.round(e.nativeEvent.contentOffset.x / screenWidth);
+                setFullscreenIndex(idx);
+              }}
+              style={{ flex: 1 }}
+            >
+              {images.map((img, index) => (
+                <View key={`full-${index}`} style={styles.fullscreenSlide}>
+                  <Image
+                    source={{ uri: img }}
+                    style={styles.fullscreenImage}
+                    resizeMode="contain"
+                  />
+                </View>
+              ))}
+            </ScrollView>
+
+            {images.length > 1 ? (
+              <>
+                <Pressable
+                  onPress={() => goToFullscreenSlide(fullscreenIndex - 1)}
+                  disabled={fullscreenIndex === 0}
+                  style={[
+                    styles.modalArrowBtn,
+                    styles.arrowLeft,
+                    fullscreenIndex === 0 && { opacity: 0.3 },
+                  ]}
+                  accessibilityLabel="Foto anterior"
+                >
+                  <AppIcon name="chevron-back" size={24} color={COLORS.white} />
+                </Pressable>
+                <Pressable
+                  onPress={() => goToFullscreenSlide(fullscreenIndex + 1)}
+                  disabled={fullscreenIndex === images.length - 1}
+                  style={[
+                    styles.modalArrowBtn,
+                    styles.arrowRight,
+                    fullscreenIndex === images.length - 1 && { opacity: 0.3 },
+                  ]}
+                  accessibilityLabel="Próxima foto"
+                >
+                  <AppIcon name="chevron-forward" size={24} color={COLORS.white} />
+                </Pressable>
+              </>
+            ) : null}
+          </View>
 
           <View style={styles.modalFooter}>
             <Text style={styles.modalFooterText}>
@@ -554,20 +665,63 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
   },
   galleryCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: RADII.xl,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     overflow: 'hidden',
     alignItems: 'center',
-    paddingVertical: 20,
+    paddingTop: 22,
+    paddingBottom: 16,
+    ...SHADOWS.paper,
+  },
+  galleryStage: {
+    width: '100%',
     position: 'relative',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   slideWrap: {
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 56,
   },
   framedCover: {
-    width: 190,
-    height: 266,
+    width: 196,
+    height: 270,
     borderRadius: RADII.md,
     backgroundColor: COLORS.surfaceMuted,
+  },
+  arrowBtn: {
+    position: 'absolute',
+    width: 40,
+    height: 40,
+    borderRadius: RADII.pill,
+    backgroundColor: COLORS.background,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...SHADOWS.paper,
+  },
+  arrowLeft: {
+    left: 12,
+  },
+  arrowRight: {
+    right: 12,
+  },
+  arrowDisabled: {
+    opacity: 0.4,
+  },
+  modalArrowBtn: {
+    position: 'absolute',
+    top: '46%',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   emptyCoverBox: {
     width: 190,
