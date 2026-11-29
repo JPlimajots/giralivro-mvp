@@ -1,8 +1,10 @@
 import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { COLORS, FONTS, RADII, SHADOWS, SPACING } from '../constants/theme';
-import { AppIcon, PaperCard, AppButton, BrandLogo, StatusBadge } from '../components/ui';
+import { COLORS, FONTS, RADII, SPACING } from '../constants/theme';
+import { PaperCard, AppButton, BrandLogo, StatusBadge } from '../components/ui';
+
+const WELCOME_HERO = require('../../assets/welcome-hero.jpg');
 
 export default function WelcomeScreen({ navigation }) {
   return (
@@ -12,17 +14,15 @@ export default function WelcomeScreen({ navigation }) {
       </View>
 
       <View style={styles.heroSection}>
-        {/* Bento Paper Cut visual card */}
-        <PaperCard variant="elevated" padding={SPACING.lg} radius={RADII.xl} style={styles.heroCard}>
-          <View style={styles.emblemStack}>
-            <View style={styles.emblemOuter}>
-              <View style={styles.emblemInner}>
-                <AppIcon name="book-outline" size={44} color={COLORS.primary} />
-              </View>
-              <View style={styles.emblemLeaf}>
-                <AppIcon name="leaf" size={16} color={COLORS.white} />
-              </View>
-            </View>
+        {/* Card Paper Cut com ilustração editorial exclusiva */}
+        <PaperCard variant="elevated" padding={12} radius={RADII.xl} style={styles.heroCard}>
+          <View style={styles.heroImageWrap}>
+            <Image
+              source={WELCOME_HERO}
+              style={styles.heroImage}
+              resizeMode="cover"
+              accessibilityLabel="Ilustração em papel recortado de livros circulando entre leitores"
+            />
           </View>
 
           <View style={styles.modalityRow}>
@@ -32,18 +32,14 @@ export default function WelcomeScreen({ navigation }) {
           </View>
         </PaperCard>
 
-        <Text style={styles.headline}>
-          Renove sua estante e faça novas histórias circularem.
-        </Text>
-
-        <PaperCard variant="tintBlue" padding={SPACING.md} style={styles.infoCard}>
-          <View style={styles.infoIconBox}>
-            <AppIcon name="people-outline" size={20} color={COLORS.primary} />
-          </View>
-          <Text style={styles.infoText}>
-            Conectamos leitores e famílias da sua região para trocar, vender com preço justo ou doar livros parados.
+        <View style={styles.copyBlock}>
+          <Text style={styles.headline}>
+            Renove sua estante e faça novas histórias circularem.
           </Text>
-        </PaperCard>
+          <Text style={styles.subtitle}>
+            Troque, venda com preço justo ou doe livros parados para leitores e famílias da sua região.
+          </Text>
+        </View>
       </View>
 
       <View style={styles.footerContainer}>
@@ -78,62 +74,41 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
     justifyContent: 'space-between',
     paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.lg,
+    paddingTop: SPACING.md,
     paddingBottom: SPACING.md,
   },
   topSection: {
     alignItems: 'center',
   },
   heroSection: {
-    gap: SPACING.md,
+    gap: SPACING.lg,
   },
   heroCard: {
     alignItems: 'center',
-    gap: SPACING.md,
+    gap: 14,
   },
-  emblemStack: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 8,
+  heroImageWrap: {
+    width: '100%',
+    aspectRatio: 4 / 3,
+    borderRadius: RADII.lg,
+    overflow: 'hidden',
+    backgroundColor: COLORS.background,
   },
-  emblemOuter: {
-    width: 126,
-    height: 126,
-    borderRadius: 36,
-    backgroundColor: COLORS.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  emblemInner: {
-    width: 86,
-    height: 86,
-    borderRadius: 26,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: '#C6DCFA',
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...SHADOWS.paper,
-  },
-  emblemLeaf: {
-    position: 'absolute',
-    right: -4,
-    bottom: -4,
-    width: 34,
-    height: 34,
-    borderRadius: 12,
-    backgroundColor: COLORS.secondary,
-    borderWidth: 3,
-    borderColor: COLORS.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
+  heroImage: {
+    width: '100%',
+    height: '100%',
   },
   modalityRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
     gap: 8,
+    paddingBottom: 2,
+  },
+  copyBlock: {
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 4,
   },
   headline: {
     fontFamily: FONTS.display,
@@ -143,25 +118,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     letterSpacing: -0.3,
   },
-  infoCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  infoIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: RADII.sm,
-    backgroundColor: COLORS.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  infoText: {
-    flex: 1,
+  subtitle: {
     fontFamily: FONTS.regular,
-    fontSize: 13,
-    color: COLORS.text,
-    lineHeight: 19,
+    fontSize: 14,
+    lineHeight: 21,
+    color: COLORS.subtitle,
+    textAlign: 'center',
+    maxWidth: 320,
   },
   footerContainer: {
     gap: 14,

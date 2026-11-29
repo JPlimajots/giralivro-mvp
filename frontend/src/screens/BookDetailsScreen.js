@@ -44,12 +44,8 @@ export default function BookDetailsScreen({ route, navigation }) {
   const [seller, setSeller] = useState(null);
   const [sellerLocation, setSellerLocation] = useState('');
   const [activeSlide, setActiveSlide] = useState(0);
-  const [galleryWidth, setGalleryWidth] = useState(screenWidth - SPACING.md * 2);
   const [currentUser, setCurrentUser] = useState(null);
   const [startingChat, setStartingChat] = useState(false);
-
-  const galleryScrollRef = useRef(null);
-  const fullscreenScrollRef = useRef(null);
 
   // Modal de Fotos em Tela Cheia
   const [modalVisible, setModalVisible] = useState(false);
@@ -204,13 +200,11 @@ export default function BookDetailsScreen({ route, navigation }) {
   const goToSlide = (nextIdx) => {
     if (nextIdx < 0 || nextIdx >= images.length) return;
     setActiveSlide(nextIdx);
-    galleryScrollRef.current?.scrollTo({ x: nextIdx * galleryWidth, animated: true });
   };
 
   const goToFullscreenSlide = (nextIdx) => {
     if (nextIdx < 0 || nextIdx >= images.length) return;
     setFullscreenIndex(nextIdx);
-    fullscreenScrollRef.current?.scrollTo({ x: nextIdx * screenWidth, animated: true });
   };
 
   return (
@@ -256,47 +250,24 @@ export default function BookDetailsScreen({ route, navigation }) {
         showsVerticalScrollIndicator={false}
       >
         {/* Galeria em Moldura Paper Cut */}
-        <View
-          style={styles.galleryCard}
-          onLayout={(e) => {
-            const w = e.nativeEvent.layout.width;
-            if (w > 0 && Math.abs(w - galleryWidth) > 1) {
-              setGalleryWidth(w);
-            }
-          }}
-        >
+        <View style={styles.galleryCard}>
           <View style={styles.galleryStage}>
             {images.length > 0 ? (
-              <ScrollView
-                ref={galleryScrollRef}
-                horizontal
-                pagingEnabled
-                showsHorizontalScrollIndicator={false}
-                onMomentumScrollEnd={(e) => {
-                  if (galleryWidth > 0) {
-                    const slide = Math.round(e.nativeEvent.contentOffset.x / galleryWidth);
-                    setActiveSlide(slide);
-                  }
+              <Pressable
+                onPress={() => {
+                  setFullscreenIndex(activeSlide);
+                  setModalVisible(true);
                 }}
+                accessibilityLabel="Ver foto em tela cheia"
+                style={styles.slideWrap}
               >
-                {images.map((img, index) => (
-                  <Pressable
-                    key={index}
-                    onPress={() => {
-                      setFullscreenIndex(index);
-                      setModalVisible(true);
-                    }}
-                    accessibilityLabel="Ver foto em tela cheia"
-                    style={[styles.slideWrap, { width: galleryWidth }]}
-                  >
-                    <Image
-                      source={{ uri: img }}
-                      style={styles.framedCover}
-                      resizeMode="cover"
-                    />
-                  </Pressable>
-                ))}
-              </ScrollView>
+                <Image
+                  key={`gallery-img-${activeSlide}`}
+                  source={{ uri: images[activeSlide] }}
+                  style={styles.framedCover}
+                  resizeMode="cover"
+                />
+              </Pressable>
             ) : (
               <View style={styles.emptyCoverBox}>
                 <AppIcon name="book-outline" size={56} color={COLORS.primary} />
@@ -553,29 +524,15 @@ export default function BookDetailsScreen({ route, navigation }) {
             <View style={{ width: 44 }} />
           </View>
 
-          <View style={{ flex: 1, position: 'relative' }}>
-            <ScrollView
-              ref={fullscreenScrollRef}
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              contentOffset={{ x: fullscreenIndex * screenWidth, y: 0 }}
-              onMomentumScrollEnd={(e) => {
-                const idx = Math.round(e.nativeEvent.contentOffset.x / screenWidth);
-                setFullscreenIndex(idx);
-              }}
-              style={{ flex: 1 }}
-            >
-              {images.map((img, index) => (
-                <View key={`full-${index}`} style={styles.fullscreenSlide}>
-                  <Image
-                    source={{ uri: img }}
-                    style={styles.fullscreenImage}
-                    resizeMode="contain"
-                  />
-                </View>
-              ))}
-            </ScrollView>
+          <View style={{ flex: 1, position: 'relative', justifyContent: 'center', alignItems: 'center' }}>
+            {images[fullscreenIndex] ? (
+              <Image
+                key={`full-img-${fullscreenIndex}`}
+                source={{ uri: images[fullscreenIndex] }}
+                style={styles.fullscreenImage}
+                resizeMode="contain"
+              />
+            ) : null}
 
             {images.length > 1 ? (
               <>
@@ -609,7 +566,7 @@ export default function BookDetailsScreen({ route, navigation }) {
 
           <View style={styles.modalFooter}>
             <Text style={styles.modalFooterText}>
-              Deslize para o lado para ver todas as fotos do exemplar
+              Use as setas para ver todas as fotos do exemplar
             </Text>
           </View>
         </SafeAreaView>
