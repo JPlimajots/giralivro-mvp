@@ -74,7 +74,7 @@ async def avaliar_condicao_urls(payload: AvaliarCondicaoUrlsRequest):
     """
     import os
     vercel_vision_url = os.getenv("VISION_API_URL")
-    secret_key = os.getenv("API_KEY_SECRET", "giralivro_secret_key_release2")
+    secret_key = os.getenv("API_KEY_SECRET", "")
 
     if vercel_vision_url:
         print(f"\n[ROUTER VISÃO] Repassando análise para a API Serverless na Vercel ({vercel_vision_url})...", flush=True)
@@ -83,7 +83,7 @@ async def avaliar_condicao_urls(payload: AvaliarCondicaoUrlsRequest):
             v_res = requests.post(
                 target_url,
                 json=payload.model_dump(),
-                headers={"X-API-Key": secret_key},
+                headers={"X-API-Key": secret_key} if secret_key else {},
                 timeout=30
             )
             if v_res.status_code == 200:

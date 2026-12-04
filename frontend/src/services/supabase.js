@@ -6,6 +6,13 @@ import { Platform } from 'react-native';
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.EXPO_PUBLIC_SUPABASE_KEY;
 
+if (!supabaseUrl || !supabaseKey) {
+  throw new Error(
+    '[GiraLivro] EXPO_PUBLIC_SUPABASE_URL e EXPO_PUBLIC_SUPABASE_KEY precisam estar em frontend/.env. ' +
+      'Copie frontend/.env.example e reinicie com "npx expo start -c".'
+  );
+}
+
 export const supabase = createClient(supabaseUrl, supabaseKey, {
   auth: {
     storage: AsyncStorage,
