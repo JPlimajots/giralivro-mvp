@@ -1,9 +1,18 @@
 # giralivro-mvp
 MVP do GiraLivro: Plataforma de economia circular e troca de livros. Desenvolvido com React Native, FastAPI e Supabase.
 
+## 🧭 Arquitetura
+
+| Parte | Pasta | Papel |
+| --- | --- | --- |
+| App (React Native + Expo) | `frontend/` | Interface. Fala **direto com o Supabase** (login, cadastro, anúncios, wishlist, chat em tempo real, fotos) e com a API de visão na Vercel |
+| Supabase | `backend/sql/` | Banco Postgres, autenticação, storage e realtime. A segurança fica nas políticas de RLS (`schema.sql`) |
+| API de visão (Vercel + Gemini) | `vision-api-vercel/` | Avalia a condição do livro pelas fotos e consulta preço de referência |
+| API FastAPI | `backend/app/` | API REST com testes automatizados. **Hoje o app não chama esta API**: ela não é necessária para usar o app, e algumas rotas ainda seguem um modelo de dados antigo |
+
 ## 📱 Como rodar o GiraLivro no seu celular
 
-Para testar o aplicativo no seu próprio celular, frontend e backend precisam rodar simultaneamente na sua máquina, e o seu celular precisa estar conectado à **mesma rede Wi-Fi** do seu computador.
+Para usar o app basta rodar o **frontend** (passos 2 e 4) com o celular na **mesma rede Wi-Fi** do computador. O backend FastAPI (passo 3) é opcional: rode-o para ver a documentação da API em `/docs` ou executar os testes.
 
 ### 1. Pré-requisitos
 * **Git**

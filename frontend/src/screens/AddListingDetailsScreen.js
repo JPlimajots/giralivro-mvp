@@ -14,7 +14,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { supabase } from '../services/supabase';
 import { toDbTransactionType, toDbCondition, CONDITION_OPTIONS } from '../constants/listing';
-import { api } from '../services/api';
 
 export default function AddListingDetailsScreen({ navigation, route }) {
   const {
