@@ -6,61 +6,70 @@ MVP do GiraLivro: Plataforma de economia circular e troca de livros. Desenvolvid
 Para testar o aplicativo no seu próprio celular, frontend e backend precisam rodar simultaneamente na sua máquina, e o seu celular precisa estar conectado à **mesma rede Wi-Fi** do seu computador.
 
 ### 1. Pré-requisitos
-* **Node.js** e **Python 3** instalados no computador.
-* Aplicativo **Expo Go** instalado no celular (disponível na Play Store e App Store).
-* Repositório clonado na sua máquina.
+* **Git**
+* **Node.js 22 LTS (22.13 ou mais novo) ou 24 LTS**
+* **Python 3.12 ou 3.13**
+* Aplicativo **Expo Go** compatível com o **Expo SDK 58** no celular (Play Store / App Store). Se o Expo Go do seu celular não suportar o SDK 58, use o modo web (`w` no terminal do Expo) ou um Android.
+* Repositório clonado na branch `Mdev`: `git clone -b Mdev https://github.com/JPlimajots/giralivro-mvp.git`
 
 ### 2. Configurando as Variáveis de Ambiente (.env)
-Você precisará criar dois arquivos `.env` (um para o backend e outro para o frontend) baseados nas chaves do nosso projeto no Supabase. *Peça as chaves no grupo da equipe caso não tenha.*
+Os dois lados têm um modelo comentado. Copie e preencha com as chaves da equipe (*peça no grupo caso não tenha*):
 
-**No Backend:**
-Crie um arquivo chamado `.env` dentro da pasta `backend/` com o seguinte conteúdo:
-` ` `env
-SUPABASE_URL=https://sua-url-aqui.supabase.co
-SUPABASE_KEY=sua-anon-public-key-aqui
-` ` `
+```bash
+cp backend/.env.example backend/.env      # Windows (PowerShell): Copy-Item backend\.env.example backend\.env
+cp frontend/.env.example frontend/.env    # Windows (PowerShell): Copy-Item frontend\.env.example frontend\.env
+```
 
-**No Frontend:**
-Descubra o endereço IP local do seu computador na rede Wi-Fi (No Windows, abra o CMD e digite `ipconfig` para achar o *Endereço IPv4*). Crie um arquivo `.env` dentro da pasta `frontend/`:
-` ` `env
-EXPO_PUBLIC_SUPABASE_URL=https://sua-url-aqui.supabase.co
-EXPO_PUBLIC_SUPABASE_KEY=sua-chave-publishable-aqui
-EXPO_PUBLIC_API_URL=http://SEU_IP_AQUI:8000
-` ` `
-> **Aviso Importante:** Não use `127.0.0.1` ou `localhost` no `EXPO_PUBLIC_API_URL`. O celular precisa do IP real da sua máquina (ex: `192.168.1.15`) para conseguir acessar o backend.
+| Variável | Onde | Para quê |
+| --- | --- | --- |
+| `SUPABASE_URL`, `SUPABASE_KEY` | backend | Banco e autenticação (obrigatórias) |
+| `GEMINI_API_KEY` | backend | Avaliação de condição por foto e recomendações |
+| `API_KEY_SECRET` | backend | Chave compartilhada; **igual** a `EXPO_PUBLIC_API_KEY` e ao `API_KEY_SECRET` da Vercel |
+| `VISION_API_URL` | backend | URL **base** da API de visão na Vercel (opcional) |
+| `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_KEY` | frontend | Supabase no app (obrigatórias) |
+| `EXPO_PUBLIC_API_URL` | frontend | `http://SEU_IP:8000` (IP do computador na rede Wi-Fi) |
+| `EXPO_PUBLIC_API_KEY` | frontend | Mesma chave de `API_KEY_SECRET` |
+| `EXPO_PUBLIC_VISION_API_URL` | frontend | URL **completa** da API de visão, terminando em `/api/avaliar-condicao` |
+
+Para descobrir o IP: `ipconfig` (Windows, "Endereço IPv4"), `ipconfig getifaddr en0` (macOS) ou `hostname -I` (Linux).
+
+> **Aviso Importante:** Não use `127.0.0.1` ou `localhost` no `EXPO_PUBLIC_API_URL` quando abrir o app no celular. O celular precisa do IP real da sua máquina (ex: `192.168.1.15`). No modo web, `http://localhost:8000` funciona.
 
 ### 3. Rodando o Backend (API)
 Abra um terminal, acesse a pasta do backend e inicie o servidor Python liberando o acesso para a rede:
 
-` ` `bash
+```bash
 # 1. Entre na pasta do backend
 cd backend
 
 # 2. Crie e ative o ambiente virtual
 python -m venv venv
-venv\Scripts\activate      # No Windows
+venv\Scripts\activate      # No Windows (PowerShell: .\venv\Scripts\Activate.ps1)
 source venv/bin/activate   # No Mac/Linux
 
 # 3. Instale as dependências
 pip install -r requirements.txt
 
-# 4. Inicie o servidor (o 0.0.0.0 permite que o celular acesse a API)
+# 4. Rode os testes (devem passar todos)
+python -m pytest -q
+
+# 5. Inicie o servidor (o 0.0.0.0 permite que o celular acesse a API)
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-` ` `
+```
 
 ### 4. Rodando o Frontend (App)
 Abra um **novo terminal** (mantenha o backend rodando no outro), acesse a pasta do frontend e inicie o Expo:
 
-` ` `bash
+```bash
 # 1. Entre na pasta do frontend
 cd frontend
 
-# 2. Instale os pacotes do aplicativo
-npm install
+# 2. Instale os pacotes do aplicativo (versões exatas do package-lock.json)
+npm ci
 
 # 3. Inicie o servidor do Expo limpando o cache (para garantir a leitura do .env)
 npx expo start -c
-` ` `
+```
 
 ### 5. Visualizando no Celular
 1. Um **QR Code** gigante aparecerá no terminal do frontend.
