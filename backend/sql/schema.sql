@@ -10,7 +10,7 @@
 -- NÃO rode migration_release_2.sql depois deste arquivo: ele já está incluído.
 --
 -- Diferenças conhecidas em relação à produção:
---   1. Produção tem 4 políticas "Permitir tudo em <tabela>" (FOR ALL USING true
+--   1. Até migration_remover_permitir_tudo.sql, produção tinha 4 políticas "Permitir tudo em <tabela>" (FOR ALL USING true
 --      WITH CHECK true) em profiles, listings, books e wishlist. Elas liberam
 --      leitura e escrita para qualquer pessoa com a chave anon e anulam as
 --      políticas abaixo. NÃO estão aqui de propósito (falha de segurança).
