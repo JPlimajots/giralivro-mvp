@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { supabase } from '../services/supabase';
+import { formatCondition } from '../constants/listing';
 import { COLORS } from '../constants/theme';
 
 export default function VisitorScreen({ navigation, route }) {
@@ -48,7 +49,7 @@ export default function VisitorScreen({ navigation, route }) {
         cover: item.books?.cover_image_url || item.cover_url || 'https://covers.openlibrary.org/b/id/153253-M.jpg',
         modality: item.transaction_type || 'TROCA',
         price: item.price,
-        condition: item.condition || 'Bom',
+        condition: formatCondition(item.condition),
         neighborhood: addressInfo?.bairro || (cep ? `CEP ${cep}` : 'sua região'),
         genre: item.genre || 'Ficção',
       }));

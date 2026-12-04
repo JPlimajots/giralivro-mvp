@@ -17,7 +17,7 @@ import {
 import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { supabase } from '../services/supabase';
-import { TRANSACTION_TYPE, formatTransactionType } from '../constants/listing';
+import { TRANSACTION_TYPE, formatTransactionType, formatCondition } from '../constants/listing';
 import { getOrCreateConversation } from '../services/chatService';
 
 const { width: screenWidth } = Dimensions.get('window');
@@ -149,7 +149,7 @@ export default function BookDetailsScreen({ route, navigation }) {
   const images = rawCover.includes(',') ? rawCover.split(',') : (rawCover ? [rawCover] : []);
   const bookGenre = listing.books?.genre || listing.genre || 'Não especificado';
   const modality = listing.transaction_type || listing.modality || 'DISPONÍVEL';
-  const condition = listing.condition || 'Excelente';
+  const condition = formatCondition(listing.condition);
   const price = listing.price;
   const formattedPrice = (modality === TRANSACTION_TYPE.DOACAO || modality === 'DOAÇÃO')
     ? 'GRÁTIS (Doação)'

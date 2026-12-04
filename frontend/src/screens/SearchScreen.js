@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { supabase } from '../services/supabase';
-import { formatTransactionType, transactionTypesForFilter } from '../constants/listing';
+import { formatTransactionType, transactionTypesForFilter, formatCondition } from '../constants/listing';
 import { getAddressFromCep } from '../services/cep';
 import FilterBottomSheet from './FilterBottomSheet';
 
@@ -186,7 +186,7 @@ export default function SearchScreen({ navigation }) {
                     </View>
                     {item.condition ? (
                       <View style={styles.conditionBadge}>
-                        <Text style={styles.conditionText}>{item.condition}</Text>
+                        <Text style={styles.conditionText}>{formatCondition(item.condition)}</Text>
                       </View>
                     ) : null}
                   </View>

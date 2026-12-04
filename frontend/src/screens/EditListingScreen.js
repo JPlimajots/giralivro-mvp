@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { supabase } from '../services/supabase';
-import { toDbTransactionType } from '../constants/listing';
+import { toDbTransactionType, toDbCondition, formatCondition, CONDITION_OPTIONS } from '../constants/listing';
 
 export default function EditListingScreen({ navigation, route }) {
   const { listing } = route.params || {};
@@ -54,13 +54,8 @@ export default function EditListingScreen({ navigation, route }) {
       
       if (listing.price) setPrice(listing.price.toString());
 
-      // Traduz o ENUM do banco (maiúsculas) de volta para o texto da interface
-      const conditionMapReverse = {
-        'NOVO': 'Novo',
-        'EXCELENTE': 'Excelente',
-        'COM_MARCAS': 'Com marcas'
-      };
-      setCondition(conditionMapReverse[listing.condition] || 'Excelente');
+      // Traduz o enum do banco (EXCELENTE, BOM...) para o texto da interface
+      setCondition(formatCondition(listing.condition));
     }
   }, [listing]);
 
@@ -80,12 +75,7 @@ export default function EditListingScreen({ navigation, route }) {
 
     const dbModality = toDbTransactionType({ isTrade, isSale, isDonation });
 
-    const conditionMap = {
-      'Novo': 'NOVO',
-      'Excelente': 'EXCELENTE',
-      'Com marcas': 'COM_MARCAS' 
-    };
-    const dbCondition = conditionMap[condition];
+    const dbCondition = toDbCondition(condition);
 
     setUpdating(true);
     try {
@@ -194,7 +184,7 @@ export default function EditListingScreen({ navigation, route }) {
 
         <Text style={styles.sectionHeader}>Estado de Conservação</Text>
         <View style={styles.conditionRow}>
-          {['Novo', 'Excelente', 'Com marcas'].map((c) => (
+          {CONDITION_OPTIONS.map((c) => (
             <TouchableOpacity
               key={c}
               style={[styles.conditionChip, condition === c && styles.conditionChipActive]}

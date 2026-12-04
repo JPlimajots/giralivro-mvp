@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { supabase } from '../services/supabase';
-import { toDbTransactionType } from '../constants/listing';
+import { toDbTransactionType, toDbCondition, CONDITION_OPTIONS } from '../constants/listing';
 import { api } from '../services/api';
 
 export default function AddListingDetailsScreen({ navigation, route }) {
@@ -279,12 +279,8 @@ export default function AddListingDetailsScreen({ navigation, route }) {
 
     const dbModality = toDbTransactionType({ isTrade, isSale, isDonation });
 
-    const conditionMap = {
-      'Novo': 'NOVO',
-      'Excelente': 'EXCELENTE',
-      'Com marcas': 'COM_MARCAS'
-    };
-    const dbCondition = conditionMap[condition];
+    // O banco guarda a condição no enum book_condition (EXCELENTE, BOM, RUIM, PESSIMO)
+    const dbCondition = toDbCondition(condition);
 
     setPublishing(true);
     try {
@@ -343,7 +339,7 @@ export default function AddListingDetailsScreen({ navigation, route }) {
           user_id: user.id,
           book_id: bookId,
           transaction_type: dbModality,
-          condition: condition,
+          condition: dbCondition,
           condition_origin: conditionOrigin,
           condition_ai_justification: aiJustification || null,
           price: isSale && price ? parseFloat(price) : null,
@@ -518,7 +514,7 @@ export default function AddListingDetailsScreen({ navigation, route }) {
         ) : null}
 
         <View style={[styles.conditionRow, analyzingAi && { opacity: 0.5 }]}>
-          {['Excelente', 'Bom', 'Ruim', 'Péssimo'].map((c) => (
+          {CONDITION_OPTIONS.map((c) => (
             <TouchableOpacity
               key={c}
               style={[

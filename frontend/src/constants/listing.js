@@ -78,3 +78,38 @@ export function transactionTypesForFilter(label) {
   if (upper === 'DOACAO') return [TRANSACTION_TYPE.DOACAO];
   return null;
 }
+
+// ---------- Condição do livro (enum book_condition) ----------
+// A IA e a tela usam 4 níveis. NOVO e COM_MARCAS são valores antigos, mantidos só para exibir anúncios velhos.
+export const CONDITION_OPTIONS = ['Excelente', 'Bom', 'Ruim', 'Péssimo'];
+
+const CONDITION_TO_DB = {
+  Excelente: 'EXCELENTE',
+  Bom: 'BOM',
+  Ruim: 'RUIM',
+  'Péssimo': 'PESSIMO',
+};
+
+const CONDITION_FROM_DB = {
+  NOVO: 'Excelente',
+  EXCELENTE: 'Excelente',
+  COM_MARCAS: 'Bom',
+  BOM: 'Bom',
+  RUIM: 'Ruim',
+  PESSIMO: 'Péssimo',
+};
+
+export function toDbCondition(label) {
+  return CONDITION_TO_DB[label] || CONDITION_TO_DB[formatCondition(label)] || 'EXCELENTE';
+}
+
+// Aceita tanto o valor do banco (EXCELENTE) quanto o texto da tela (Excelente).
+export function formatCondition(value) {
+  if (!value) return 'Excelente';
+  if (CONDITION_TO_DB[value]) return value;
+  const upper = String(value)
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toUpperCase();
+  return CONDITION_FROM_DB[upper] || value;
+}
