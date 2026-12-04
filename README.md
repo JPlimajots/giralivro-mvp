@@ -85,3 +85,47 @@ npx expo start -c
 2. Abra o aplicativo **Expo Go** no seu celular.
 3. No Android, toque em "Scan QR Code". No iOS, abra o app de Câmera do iPhone e escaneie o código.
 4. Aguarde o carregamento (o primeiro build pode levar alguns segundos).
+
+## 🧪 Testes
+
+```bash
+# Testes do app (algoritmo de recomendação), sem precisar do Supabase
+cd frontend
+npm test
+
+# Testes da API FastAPI
+cd backend
+python -m pytest -q
+```
+
+## 🎭 Dados de demonstração
+
+O script `frontend/scripts/demo/seed-demo.mjs` povoa o Supabase com dados fictícios para apresentação e testes: 25 usuários em bairros do Recife, cerca de 110 anúncios de 144 livros reais (25 gêneros, as 4 modalidades e os 4 estados de conservação), wishlists e conversas no chat. ISBN e capa vêm do Google Books, com a Open Library como alternativa, e ficam salvos em `scripts/demo/catalogo-resolvido.json`.
+
+1. Copie `frontend/.env.demo.example` para `frontend/.env.demo.local` e preencha `SUPABASE_URL` e a chave **secreta** (`service_role` / `sb_secret_...`). Esse arquivo é ignorado pelo Git: **nunca** coloque essa chave no `.env` do app nem faça commit dela.
+2. Rode na pasta `frontend`:
+
+| Comando | O que faz |
+| --- | --- |
+| `npm run demo:simular` | Roda tudo em memória, sem tocar no Supabase, e mostra o resumo |
+| `npm run demo:popular` | Cria (ou recria) os dados de demonstração. Pode rodar de novo sem duplicar |
+| `npm run demo:limpar` | Apaga os usuários `@giralivro.demo`, seus anúncios e o catálogo demo |
+
+Conta para a apresentação: `apresentacao@giralivro.demo`, senha `GiraLivro@2026` (ou o valor de `DEMO_PASSWORD`). Todas as contas demo usam a mesma senha.
+
+## 🤖 Recomendação de livros
+
+A tela inicial ordena os anúncios por um algoritmo de recomendação por conteúdo (`frontend/src/services/recommendation.js`). Cada anúncio ativo de outra pessoa recebe pontos pelos sinais do perfil, e o app mostra os dois motivos principais em cada card.
+
+| Sinal | Pontos |
+| --- | --- |
+| Livro está na lista de desejos | +40 |
+| Gênero entre os favoritos do primeiro acesso | +30 |
+| Modalidade que o usuário procura (comprar → venda; trocar → troca; doar → doação) | +20 |
+| Gênero de livros que o usuário abriu (aprendido com o uso) | +5 por visualização, até +15 |
+| Distância até o anunciante (até 3, 8 e 15 km) | +10, +6, +3 |
+| Estado de conservação | até +5 |
+| Anúncio dos últimos 7 dias | +3 |
+| Gênero marcado como "não tenho interesse" | −15 por vez, até −30 |
+
+No primeiro acesso, o usuário escolhe os gêneros (principais em destaque e os demais em "Mais gêneros") e o app mostra livros reais do catálogo desses gêneros. Os livros escolhidos entram na lista de desejos ao criar a conta.
