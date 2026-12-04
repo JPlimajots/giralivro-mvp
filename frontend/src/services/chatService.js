@@ -167,7 +167,7 @@ export async function reserveListingForUser(listingId, conversaId, interestedUse
   const { error: updateErr } = await supabase
     .from('listings')
     .update({
-      status: 'Reservado',
+      status: 'RESERVADO',
       reservado_para_id: interestedUserId,
       updated_at: new Date().toISOString(),
     })
@@ -179,8 +179,8 @@ export async function reserveListingForUser(listingId, conversaId, interestedUse
   // 2. Registra auditoria
   await supabase.from('auditoria_anuncios').insert({
     listing_id: listingId,
-    status_anterior: 'Disponível',
-    novo_status: 'Reservado',
+    status_anterior: 'ATIVO',
+    novo_status: 'RESERVADO',
     alterado_por: user.id,
     detalhes: `Exemplar reservado para ${interestedName || interestedUserId}`,
   });
@@ -228,14 +228,13 @@ export async function concludeNegotiation(listingId, conversaId, modality, bookR
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Usuário não autenticado.');
 
-  let finalStatus = 'Trocado';
+  // Valores do enum listing_status no banco (sempre em maiúsculas)
+  let finalStatus = 'TROCADO';
   const modUpper = (modality || '').toUpperCase();
   if (modUpper.includes('VENDA')) {
-    finalStatus = 'Vendido';
+    finalStatus = 'VENDIDO';
   } else if (modUpper.includes('DOA')) {
-    finalStatus = 'Doado';
-  } else {
-    finalStatus = 'Trocado';
+    finalStatus = 'DOADO';
   }
 
   const { error: updateErr } = await supabase
@@ -253,7 +252,7 @@ export async function concludeNegotiation(listingId, conversaId, modality, bookR
   // Registra auditoria
   await supabase.from('auditoria_anuncios').insert({
     listing_id: listingId,
-    status_anterior: 'Reservado',
+    status_anterior: 'RESERVADO',
     novo_status: finalStatus,
     alterado_por: user.id,
     detalhes: `Negociação concluída como ${finalStatus}. ${bookReceived ? `Livro recebido: ${bookReceived}` : ''}`,

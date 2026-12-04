@@ -24,6 +24,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { supabase } from '../services/supabase';
+import { LISTING_STATUS, normalizeListingStatus, formatListingStatus } from '../constants/listing';
 
 export default function ChatConversationScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
@@ -35,8 +36,9 @@ export default function ChatConversationScreen({ navigation, route }) {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
+  // Guarda sempre o valor do enum do banco (ATIVO, RESERVADO...); o texto exibido vem de formatListingStatus
   const [listingStatus, setListingStatus] = useState(
-    initialConversa?.listings?.status || routeListing?.status || 'Disponível'
+    normalizeListingStatus(initialConversa?.listings?.status || routeListing?.status)
   );
 
   const flatListRef = useRef(null);
@@ -199,7 +201,7 @@ export default function ChatConversationScreen({ navigation, route }) {
                 conversa.interessado_id,
                 conversa.interessado?.full_name
               );
-              setListingStatus('Reservado');
+              setListingStatus(LISTING_STATUS.RESERVADO);
               Alert.alert('Sucesso', 'Livro reservado com sucesso!');
             } catch (err) {
               Alert.alert('Erro ao reservar', err.message || 'Falha ao reservar o exemplar.');
@@ -223,7 +225,7 @@ export default function ChatConversationScreen({ navigation, route }) {
           onPress: async () => {
             try {
               await cancelReservation(listingData.id, conversa.id);
-              setListingStatus('Disponível');
+              setListingStatus(LISTING_STATUS.ATIVO);
               Alert.alert('Reserva Cancelada', 'O exemplar voltou ao status Disponível.');
             } catch (err) {
               Alert.alert('Erro ao cancelar', err.message || 'Falha ao cancelar reserva.');
@@ -253,7 +255,11 @@ export default function ChatConversationScreen({ navigation, route }) {
             try {
               await concludeNegotiation(listingData.id, conversa.id, modality);
               setListingStatus(
-                modalityName === 'Venda' ? 'Vendido' : modalityName === 'Doação' ? 'Doado' : 'Trocado'
+                modalityName === 'Venda'
+                  ? LISTING_STATUS.VENDIDO
+                  : modalityName === 'Doação'
+                    ? LISTING_STATUS.DOADO
+                    : LISTING_STATUS.TROCADO
               );
               Alert.alert('Parabéns!', `Negociação concluída com sucesso!`);
             } catch (err) {
@@ -325,8 +331,8 @@ export default function ChatConversationScreen({ navigation, route }) {
           <Text style={styles.bookTitle} numberOfLines={1}>{bookTitle}</Text>
           <View style={styles.statusRow}>
             <Text style={styles.bookModality}>{modality}</Text>
-            <View style={[styles.statusBadge, listingStatus === 'Reservado' && styles.statusBadgeReserved]}>
-              <Text style={styles.statusBadgeText}>{listingStatus}</Text>
+            <View style={[styles.statusBadge, listingStatus === LISTING_STATUS.RESERVADO && styles.statusBadgeReserved]}>
+              <Text style={styles.statusBadgeText}>{formatListingStatus(listingStatus)}</Text>
             </View>
           </View>
         </View>
@@ -334,7 +340,7 @@ export default function ChatConversationScreen({ navigation, route }) {
         {/* Ações do Anunciante */}
         {isSeller && (
           <View style={styles.negotiationActions}>
-            {listingStatus === 'Disponível' || listingStatus === 'ATIVO' ? (
+            {listingStatus === LISTING_STATUS.ATIVO ? (
               <TouchableOpacity 
                 style={styles.actionBtnReserve} 
                 onPress={handleReserve}
@@ -343,7 +349,7 @@ export default function ChatConversationScreen({ navigation, route }) {
                 <Feather name="bookmark" size={14} color="#FFF" style={{ marginRight: 4 }} />
                 <Text style={styles.actionBtnText}>Reservar</Text>
               </TouchableOpacity>
-            ) : listingStatus === 'Reservado' ? (
+            ) : listingStatus === LISTING_STATUS.RESERVADO ? (
               <View style={{ flexDirection: 'row', gap: 6 }}>
                 <TouchableOpacity 
                   style={styles.actionBtnConclude} 
