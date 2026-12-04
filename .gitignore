@@ -27,9 +27,8 @@ frontend/eas.json
 .pytest_cache/
 .vercel/
 
-# Arquivos de teste e debug temporários
+# Arquivos de debug temporários
 *dump*.html
-*test*.py
 *debug*.py
 
 
