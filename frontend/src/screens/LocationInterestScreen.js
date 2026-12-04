@@ -15,22 +15,12 @@ import * as Location from 'expo-location';
 import { fetchAddressByCep } from '../services/viacep';
 
 export default function LocationInterestScreen({ navigation, route }) {
-  const { selectedObjectives = [] } = route.params || {};
+  // Gêneros e livros de interesse já vêm da vitrine (tela anterior)
+  const { selectedObjectives = [], selectedGenres = [], selectedBooks = [] } = route.params || {};
   const [cep, setCep] = useState('');
   const [addressInfo, setAddressInfo] = useState(null);
   const [loadingCep, setLoadingCep] = useState(false);
-  const [selectedGenres, setSelectedGenres] = useState([]);
   const [gpsCoords, setGpsCoords] = useState(null);
-
-  const genres = [
-    'Ficção',
-    'Fantasia',
-    'Romance',
-    'Biografia',
-    'Terror',
-    'Mistério',
-    'Sci-Fi',
-  ];
 
   const handleCepChange = async (text) => {
     setCep(text);
@@ -123,14 +113,6 @@ export default function LocationInterestScreen({ navigation, route }) {
     }
   };
 
-  const toggleGenre = (genre) => {
-    if (selectedGenres.includes(genre)) {
-      setSelectedGenres(selectedGenres.filter((g) => g !== genre));
-    } else {
-      setSelectedGenres([...selectedGenres, genre]);
-    }
-  };
-
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
@@ -213,49 +195,13 @@ export default function LocationInterestScreen({ navigation, route }) {
           </View>
         ) : null}
 
-        <View style={styles.divider} />
-
-        {/* Gêneros */}
-        <Text style={styles.genreTitle}>
-          Gêneros Literários Favoritos
-        </Text>
-
-        <Text style={styles.genreSubtitle}>
-          Quais histórias você quer encontrar? (Opcional)
-        </Text>
-
-        <View style={styles.genreContainer}>
-          {genres.map((genre) => {
-            const selected = selectedGenres.includes(genre);
-
-            return (
-              <TouchableOpacity
-                key={genre}
-                onPress={() => toggleGenre(genre)}
-                style={[
-                  styles.genreChip,
-                  selected && styles.genreChipSelected,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.genreText,
-                    selected && styles.genreTextSelected,
-                  ]}
-                >
-                  {genre}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
       </ScrollView>
 
       {/* Footer */}
       <View style={styles.footer}>
         <TouchableOpacity
           style={styles.primaryButton}
-          onPress={() => navigation.navigate('VisitorScreen', { selectedObjectives, selectedGenres, cep, addressInfo, gpsCoords })}
+          onPress={() => navigation.navigate('VisitorScreen', { selectedObjectives, selectedGenres, selectedBooks, cep, addressInfo, gpsCoords })}
         >
           <Text style={styles.primaryButtonText}>
             Ir para o Painel

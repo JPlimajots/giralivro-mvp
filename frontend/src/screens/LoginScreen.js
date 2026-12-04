@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather, FontAwesome } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../services/supabase';
+import { syncOnboardingWishlist } from '../services/onboarding';
 
 export default function LoginScreen({ navigation, route }) {
   const [email, setEmail] = useState('');
@@ -72,6 +73,9 @@ export default function LoginScreen({ navigation, route }) {
             zip_code: data.user.user_metadata?.cep || '',
           });
         }
+
+        // Cadastro com confirmação de e-mail: os livros de interesse entram na wishlist no 1º login
+        await syncOnboardingWishlist(data.user);
       }
     } catch (err) {
       console.log('Login error:', err);

@@ -15,9 +15,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../services/supabase';
+import { syncOnboardingWishlist } from '../services/onboarding';
 
 export default function SignUpScreen({ navigation, route }) {
-  const { onboardingObjectives = [], onboardingCep = '', onboardingGenres = [], interestedBookId = null } = route.params || {};
+  const { onboardingObjectives = [], onboardingCep = '', onboardingGenres = [], onboardingBooks = [], interestedBookId = null } = route.params || {};
+  // Livros marcados na vitrine + o livro tocado no painel do visitante (sem repetir)
+  const interestBookIds = [...new Set([...onboardingBooks, interestedBookId].filter(Boolean))];
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -62,6 +65,7 @@ export default function SignUpScreen({ navigation, route }) {
             cep: cep.trim(),
             favorite_genres: onboardingGenres,
             objectives: onboardingObjectives,
+            interest_book_ids: interestBookIds,
           },
         },
       });
@@ -117,17 +121,8 @@ export default function SignUpScreen({ navigation, route }) {
           return;
         }
 
-        // Se veio de um livro real da vitrine, salva na wishlist do novo usuário
-        if (interestedBookId) {
-          try {
-            await supabase.from('wishlist').upsert({
-              user_id: data.user.id,
-              book_id: interestedBookId,
-            });
-          } catch (wErr) {
-            console.log('Notice: Auto wishlist error:', wErr);
-          }
-        }
+        // Livros de interesse do primeiro acesso vão para a wishlist do novo usuário
+        await syncOnboardingWishlist(data.user);
       }
 
       if (token) {

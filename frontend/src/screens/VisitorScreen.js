@@ -17,7 +17,7 @@ import { MAIN_GENRES, sameGenre } from '../constants/genres';
 import { COLORS } from '../constants/theme';
 
 export default function VisitorScreen({ navigation, route }) {
-  const { selectedObjectives = [], selectedGenres = [], cep = '', addressInfo = null } = route.params || {};
+  const { selectedObjectives = [], selectedGenres = [], selectedBooks = [], cep = '', addressInfo = null } = route.params || {};
 
   const [searchText, setSearchText] = useState('');
   const [selectedFilter, setSelectedFilter] = useState('todos');
@@ -42,6 +42,7 @@ export default function VisitorScreen({ navigation, route }) {
 
       const formatted = (data || []).map(item => ({
         id: item.id,
+        book_id: item.book_id,
         title: item.books?.title || item.title || 'Sem título',
         author: item.books?.author || item.author || 'Autor não informado',
         cover: item.books?.cover_image_url || item.cover_url || 'https://covers.openlibrary.org/b/id/153253-M.jpg',
@@ -110,7 +111,7 @@ export default function VisitorScreen({ navigation, route }) {
 
           <TouchableOpacity
             style={styles.barrierButton}
-            onPress={() => navigation.navigate('SignUp', { onboardingObjectives: selectedObjectives, onboardingGenres: selectedGenres, onboardingCep: cep })}
+            onPress={() => navigation.navigate('SignUp', { onboardingObjectives: selectedObjectives, onboardingGenres: selectedGenres, onboardingBooks: selectedBooks, onboardingCep: cep })}
             activeOpacity={0.8}
           >
             <Text style={styles.barrierButtonText}>Criar conta agora</Text>
@@ -186,6 +187,7 @@ export default function VisitorScreen({ navigation, route }) {
                       navigation.navigate('SignUp', {
                         onboardingObjectives: selectedObjectives,
                         onboardingGenres: selectedGenres,
+                        onboardingBooks: selectedBooks,
                         onboardingCep: cep,
                         interestedBookId: realBookId,
                       });
