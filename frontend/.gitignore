@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Saída do modo de simulação dos dados de demonstração
+scripts/demo/simulacao.json

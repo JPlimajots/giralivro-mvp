@@ -1,0 +1,722 @@
+{
+  "Orgulho e Preconceito|Jane Austen": {
+    "isbn": "9788567097794",
+    "pages": 373,
+    "cover_image_url": "https://books.google.com/books/content?id=vDu3DwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Persuasão|Jane Austen": {
+    "isbn": "9786558470472",
+    "pages": 276,
+    "cover_image_url": "https://books.google.com/books/content?id=tKFIEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "É Assim que Acaba|Colleen Hoover": {
+    "isbn": "9788501113498",
+    "pages": 372,
+    "cover_image_url": "https://books.google.com/books/content?id=AKJGDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Como Eu Era Antes de Você|Jojo Moyes": {
+    "isbn": "9788580573268",
+    "pages": 457,
+    "cover_image_url": "https://books.google.com/books/content?id=3wohEJsBaI0C&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Teto para Dois|Beth O'Leary": {
+    "isbn": "9788551005422",
+    "pages": 506,
+    "cover_image_url": "https://books.google.com/books/content?id=ZJCqDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Vermelho, Branco e Sangue Azul|Casey McQuiston": {
+    "isbn": "9789722369275",
+    "pages": 380,
+    "cover_image_url": "https://books.google.com/books/content?id=V6rMEQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Os Sete Maridos de Evelyn Hugo|Taylor Jenkins Reid": {
+    "isbn": "9788554515737",
+    "pages": 414,
+    "cover_image_url": "https://books.google.com/books/content?id=EwyvDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Daisy Jones and The Six|Taylor Jenkins Reid": {
+    "isbn": "9788554513689",
+    "pages": 470,
+    "cover_image_url": "https://books.google.com/books/content?id=NCSNDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Hobbit|J. R. R. Tolkien": {
+    "isbn": "9788595085800",
+    "pages": 335,
+    "cover_image_url": "https://books.google.com/books/content?id=2LeZDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "A Sociedade do Anel|J. R. R. Tolkien": {
+    "isbn": "9786555113884",
+    "pages": 584,
+    "cover_image_url": "https://books.google.com/books/content?id=o39zEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Harry Potter e a Pedra Filosofal|J. K. Rowling": {
+    "isbn": "9781781103074",
+    "pages": 329,
+    "cover_image_url": "https://books.google.com/books/content?id=PDcQCwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Nome do Vento|Patrick Rothfuss": {
+    "isbn": "9788580410631",
+    "pages": 978,
+    "cover_image_url": "https://books.google.com/books/content?id=7-9zwIWkAlEC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "A Guerra dos Tronos|George R. R. Martin": {
+    "isbn": "9788580442786",
+    "pages": 884,
+    "cover_image_url": "https://books.google.com/books/content?id=0C2YydjxYbcC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Mistborn: O Império Final|Brandon Sanderson": {
+    "isbn": "9788580448634",
+    "pages": 701,
+    "cover_image_url": "https://books.google.com/books/content?id=_J4qAwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "As Crônicas de Nárnia|C. S. Lewis": {
+    "isbn": "9786555114775",
+    "pages": 188,
+    "cover_image_url": "https://books.google.com/books/content?id=iUGhEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Corte de Espinhos e Rosas|Sarah J. Maas": {
+    "isbn": "9789897545528",
+    "pages": 465,
+    "cover_image_url": "https://books.google.com/books/content?id=SjyCEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Duna|Frank Herbert": {
+    "isbn": "9788576572381",
+    "pages": 345,
+    "cover_image_url": "https://books.google.com/books/content?id=PM2uCgAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Fundação|Isaac Asimov": {
+    "isbn": "9788576571735",
+    "pages": 298,
+    "cover_image_url": "https://books.google.com/books/content?id=x8quCgAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Eu, Robô|Isaac Asimov": {
+    "isbn": "9788576572039",
+    "pages": 323,
+    "cover_image_url": "https://books.google.com/books/content?id=-8-uCgAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "1984|George Orwell": {
+    "isbn": "9786586064377",
+    "pages": null,
+    "cover_image_url": "https://books.google.com/books/content?id=gSnT0AEACAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Admirável Mundo Novo|Aldous Huxley": {
+    "isbn": "9788525056443",
+    "pages": 253,
+    "cover_image_url": "https://books.google.com/books/content?id=FfX-AgAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Fahrenheit 451|Ray Bradbury": {
+    "isbn": "9786558300182",
+    "pages": 343,
+    "cover_image_url": "https://books.google.com/books/content?id=G8MKEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Guia do Mochileiro das Galáxias|Douglas Adams": {
+    "isbn": "9788599296776",
+    "pages": 203,
+    "cover_image_url": "https://books.google.com/books/content?id=RhqJWjZ_6o4C&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Neuromancer|William Gibson": {
+    "isbn": "9781101146460",
+    "pages": 337,
+    "cover_image_url": "https://books.google.com/books/content?id=Bd_UZAdvUDIC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Perdido em Marte|Andy Weir": {
+    "isbn": "9788580413359",
+    "pages": 407,
+    "cover_image_url": "https://covers.openlibrary.org/b/id/11447888-L.jpg"
+  },
+  "Projeto Ave Maria|Andy Weir": {
+    "isbn": "9789895773510",
+    "pages": 543,
+    "cover_image_url": "https://books.google.com/books/content?id=TGhOEQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Garota Exemplar|Gillian Flynn": {
+    "isbn": "9788580572896",
+    "pages": 546,
+    "cover_image_url": "https://books.google.com/books/content?id=MAGj10-NuK8C&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "A Paciente Silenciosa|Alex Michaelides": {
+    "isbn": "9788501116536",
+    "pages": 363,
+    "cover_image_url": "https://books.google.com/books/content?id=FWKHDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Código Da Vinci|Dan Brown": {
+    "isbn": "9788580410853",
+    "pages": 548,
+    "cover_image_url": "https://books.google.com/books/content?id=gV1nhvItuoAC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Anjos e Demônios|Dan Brown": {
+    "isbn": "9786555650228",
+    "pages": 3219,
+    "cover_image_url": "https://books.google.com/books/content?id=i_L0DwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "A Garota no Trem|Paula Hawkins": {
+    "isbn": "9788501922250",
+    "pages": 1165,
+    "cover_image_url": "https://books.google.com/books/content?id=OmkFEQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Verity|Colleen Hoover": {
+    "isbn": "9781538724743",
+    "pages": 338,
+    "cover_image_url": "https://books.google.com/books/content?id=ISxGEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Silêncio dos Inocentes|Thomas Harris": {
+    "isbn": "9788501116093",
+    "pages": 552,
+    "cover_image_url": "https://books.google.com/books/content?id=WM1wDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Assassinato no Expresso do Oriente|Agatha Christie": {
+    "isbn": "9786555119732",
+    "pages": 267,
+    "cover_image_url": "https://books.google.com/books/content?id=HykCEgAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "E Não Sobrou Nenhum|Agatha Christie": {
+    "isbn": "9786559870332",
+    "pages": 352,
+    "cover_image_url": "https://books.google.com/books/content?id=JDshzwEACAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Morte no Nilo|Agatha Christie": {
+    "isbn": "9788525432445",
+    "pages": 261,
+    "cover_image_url": "https://books.google.com/books/content?id=p5lJCAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Cão dos Baskerville|Arthur Conan Doyle": {
+    "isbn": "9788551304020",
+    "pages": 252,
+    "cover_image_url": "https://books.google.com/books/content?id=8eJfDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Um Estudo em Vermelho|Arthur Conan Doyle": {
+    "isbn": "9786589678472",
+    "pages": 140,
+    "cover_image_url": "https://books.google.com/books/content?id=lgEiEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Os Homens que Não Amavam as Mulheres|Stieg Larsson": {
+    "isbn": "9788535926163",
+    "pages": 522,
+    "cover_image_url": "https://covers.openlibrary.org/b/id/9274740-L.jpg"
+  },
+  "O Clube do Crime das Quintas-Feiras|Richard Osman": {
+    "isbn": "9786555601794",
+    "pages": 413,
+    "cover_image_url": "https://books.google.com/books/content?id=pREtEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "It: A Coisa|Stephen King": {
+    "isbn": "9788581051529",
+    "pages": 1343,
+    "cover_image_url": "https://books.google.com/books/content?id=s_o3BAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Iluminado|Stephen King": {
+    "isbn": "9788543810553",
+    "pages": 516,
+    "cover_image_url": "https://books.google.com/books/content?id=O4wtDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Carrie, a Estranha|Stephen King": {
+    "isbn": "9788581051031",
+    "pages": 194,
+    "cover_image_url": "https://books.google.com/books/content?id=QB19ir2j2TMC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Drácula|Bram Stoker": {
+    "isbn": "9788543801780",
+    "pages": 493,
+    "cover_image_url": "https://books.google.com/books/content?id=WnBkBQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Frankenstein|Mary Shelley": {
+    "isbn": "9788525421357",
+    "pages": 210,
+    "cover_image_url": "https://books.google.com/books/content?id=jHvo6LkhAiMC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Exorcista|William Peter Blatty": {
+    "isbn": "9788522015443",
+    "pages": 347,
+    "cover_image_url": "https://books.google.com/books/content?id=4SDCAAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Caixa de Pássaros|Josh Malerman": {
+    "isbn": "9786555600254",
+    "pages": 309,
+    "cover_image_url": "https://covers.openlibrary.org/b/id/8159409-L.jpg"
+  },
+  "Dom Casmurro|Machado de Assis": {
+    "isbn": "9788577995189",
+    "pages": 233,
+    "cover_image_url": "https://books.google.com/books/content?id=cf4_DAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Memórias Póstumas de Brás Cubas|Machado de Assis": {
+    "isbn": "9788582057025",
+    "pages": 244,
+    "cover_image_url": "https://books.google.com/books/content?id=ijI6DAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Capitães da Areia|Jorge Amado": {
+    "isbn": "9788563397386",
+    "pages": 298,
+    "cover_image_url": "https://books.google.com/books/content?id=FDJ1_r4MCIEC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Vidas Secas|Graciliano Ramos": {
+    "isbn": "9786585849296",
+    "pages": 121,
+    "cover_image_url": "https://books.google.com/books/content?id=vb70EAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Cortiço|Aluísio Azevedo": {
+    "isbn": "9786555397406",
+    "pages": 322,
+    "cover_image_url": "https://books.google.com/books/content?id=42cOEQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "A Hora da Estrela|Clarice Lispector": {
+    "isbn": "9786555950236",
+    "pages": 96,
+    "cover_image_url": "https://books.google.com/books/content?id=82UHEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Grande Sertão: Veredas|João Guimarães Rosa": {
+    "isbn": "9788554513238",
+    "pages": 559,
+    "cover_image_url": "https://books.google.com/books/content?id=ip2DDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Torto Arado|Itamar Vieira Junior": {
+    "isbn": "9786562640014",
+    "pages": 332,
+    "cover_image_url": "https://books.google.com/books/content?id=_oAOEgAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Quinze|Rachel de Queiroz": {
+    "isbn": "9788503011501",
+    "pages": 138,
+    "cover_image_url": "https://books.google.com/books/content?id=kuMJU0BSLZwC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Iracema|José de Alencar": {
+    "isbn": "9786557140352",
+    "pages": 178,
+    "cover_image_url": "https://books.google.com/books/content?id=QmltEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Macunaíma|Mário de Andrade": {
+    "isbn": "9781526051257",
+    "pages": 174,
+    "cover_image_url": "https://books.google.com/books/content?id=f4FKEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Tudo É Rio|Carla Madeira": {
+    "isbn": "9789898860880",
+    "pages": 189,
+    "cover_image_url": "https://books.google.com/books/content?id=BCH3EAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Hábitos Atômicos|James Clear": {
+    "isbn": "9788550807577",
+    "pages": 230,
+    "cover_image_url": "https://books.google.com/books/content?id=qI6iDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Poder do Hábito|Charles Duhigg": {
+    "isbn": "9788539004256",
+    "pages": 486,
+    "cover_image_url": "https://books.google.com/books/content?id=k0j8IgiMKoMC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Mais Esperto que o Diabo|Napoleon Hill": {
+    "isbn": "9788568014004",
+    "pages": 103,
+    "cover_image_url": "https://books.google.com/books/content?id=aSqLEQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "A Sutil Arte de Ligar o F*da-se|Mark Manson": {
+    "isbn": "9788551002506",
+    "pages": 185,
+    "cover_image_url": "https://books.google.com/books/content?id=OpE4DwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Como Fazer Amigos e Influenciar Pessoas|Dale Carnegie": {
+    "isbn": "9786553320529",
+    "pages": 262,
+    "cover_image_url": "https://books.google.com/books/content?id=1IyrEQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Poder do Agora|Eckhart Tolle": {
+    "isbn": "9788575426319",
+    "pages": 213,
+    "cover_image_url": "https://books.google.com/books/content?id=95TlM8WBXwIC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Mindset|Carol S. Dweck": {
+    "isbn": "9781780333939",
+    "pages": 203,
+    "cover_image_url": "https://books.google.com/books/content?id=R0-eBAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Ansiedade: Como Enfrentar o Mal do Século|Augusto Cury": {
+    "isbn": "9786558104131",
+    "pages": 118,
+    "cover_image_url": "https://books.google.com/books/content?id=vIYFEgAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Cem Anos de Solidão|Gabriel García Márquez": {
+    "isbn": "9788501116550",
+    "pages": 417,
+    "cover_image_url": "https://books.google.com/books/content?id=MAqQDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Crime e Castigo|Fiódor Dostoiévski": {
+    "isbn": "9786588438015",
+    "pages": 493,
+    "cover_image_url": "https://books.google.com/books/content?id=2IsmEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Dom Quixote|Miguel de Cervantes": {
+    "isbn": "9786550973698",
+    "pages": 644,
+    "cover_image_url": "https://books.google.com/books/content?id=gkahEQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Morro dos Ventos Uivantes|Emily Brontë": {
+    "isbn": "9786587435312",
+    "pages": 455,
+    "cover_image_url": "https://books.google.com/books/content?id=D7YzEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Os Miseráveis|Victor Hugo": {
+    "isbn": "9788540508859",
+    "pages": 2111,
+    "cover_image_url": "https://books.google.com/books/content?id=VW0tBgAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Grande Gatsby|F. Scott Fitzgerald": {
+    "isbn": "9786558472100",
+    "pages": 248,
+    "cover_image_url": "https://books.google.com/books/content?id=3hJxEQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "A Revolução dos Bichos|George Orwell": {
+    "isbn": "9786586029802",
+    "pages": 145,
+    "cover_image_url": "https://books.google.com/books/content?id=JWNqEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "A Biblioteca da Meia-Noite|Matt Haig": {
+    "isbn": "9786558380634",
+    "pages": 372,
+    "cover_image_url": "https://books.google.com/books/content?id=ud06EAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Caçador de Pipas|Khaled Hosseini": {
+    "isbn": "9786559870042",
+    "pages": 402,
+    "cover_image_url": "https://books.google.com/books/content?id=XtmlEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Alquimista|Paulo Coelho": {
+    "isbn": "9788584396375",
+    "pages": 216,
+    "cover_image_url": "https://books.google.com/books/content?id=HTLxEQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Ensaio sobre a Cegueira|José Saramago": {
+    "isbn": "9788535946185",
+    "pages": 345,
+    "cover_image_url": "https://books.google.com/books/content?id=eRvFEQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Pessoas Normais|Sally Rooney": {
+    "isbn": "9788554514686",
+    "pages": 248,
+    "cover_image_url": "https://books.google.com/books/content?id=_xKdDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "A Menina que Roubava Livros|Markus Zusak": {
+    "isbn": "9788580570182",
+    "pages": 556,
+    "cover_image_url": "https://books.google.com/books/content?id=-_MMbijUmTEC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Menino do Pijama Listrado|John Boyne": {
+    "isbn": "9788563397119",
+    "pages": 148,
+    "cover_image_url": "https://books.google.com/books/content?id=wPWnBAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Toda Luz que Não Podemos Ver|Anthony Doerr": {
+    "isbn": "9788580576986",
+    "pages": 572,
+    "cover_image_url": "https://books.google.com/books/content?id=Fx53BwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Nome da Rosa|Umberto Eco": {
+    "isbn": "9786555874341",
+    "pages": 391,
+    "cover_image_url": "https://books.google.com/books/content?id=0YJZEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Tatuador de Auschwitz|Heather Morris": {
+    "isbn": "9789722371698",
+    "pages": 202,
+    "cover_image_url": "https://books.google.com/books/content?id=AarMEQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "A Culpa É das Estrelas|John Green": {
+    "isbn": "9789892320953",
+    "pages": 237,
+    "cover_image_url": "https://books.google.com/books/content?id=0Ce7HDOnNFMC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Jogos Vorazes|Suzanne Collins": {
+    "isbn": "9788581220307",
+    "pages": 351,
+    "cover_image_url": "https://books.google.com/books/content?id=i3g4PrLGz4wC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Extraordinário|R. J. Palacio": {
+    "isbn": "9786555605365",
+    "pages": 228,
+    "cover_image_url": "https://books.google.com/books/content?id=oRBYEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Percy Jackson e o Ladrão de Raios|Rick Riordan": {
+    "isbn": "9788580570151",
+    "pages": 307,
+    "cover_image_url": "https://books.google.com/books/content?id=FP-rXfdk7EoC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Divergente|Veronica Roth": {
+    "isbn": "9786555954203",
+    "pages": 418,
+    "cover_image_url": "https://books.google.com/books/content?id=cOacEQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "A Seleção|Kiera Cass": {
+    "isbn": "9788580864434",
+    "pages": 288,
+    "cover_image_url": "https://books.google.com/books/content?id=kCpHATwghZkC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Pequeno Príncipe|Antoine de Saint-Exupéry": {
+    "isbn": "9781539839897",
+    "pages": 70,
+    "cover_image_url": "https://books.google.com/books/content?id=XSxKEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Menino Maluquinho|Ziraldo": {
+    "isbn": "9786555397840",
+    "pages": 115,
+    "cover_image_url": "https://books.google.com/books/content?id=ziTpEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Reinações de Narizinho|Monteiro Lobato": {
+    "isbn": "9788538094630",
+    "pages": 308,
+    "cover_image_url": "https://books.google.com/books/content?id=Nf5NEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Matilda|Roald Dahl": {
+    "isbn": "9780141378541",
+    "pages": 274,
+    "cover_image_url": "https://books.google.com/books/content?id=P6D7DAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "A Fantástica Fábrica de Chocolate|Roald Dahl": {
+    "isbn": "9786584824072",
+    "pages": 167,
+    "cover_image_url": "https://books.google.com/books/content?id=J8OVEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Coraline|Neil Gaiman": {
+    "isbn": "9780061649691",
+    "pages": 179,
+    "cover_image_url": "https://books.google.com/books/content?id=62y8I-WgtMEC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Maus|Art Spiegelman": {
+    "isbn": "9789500427876",
+    "pages": 159,
+    "cover_image_url": "https://books.google.com/books/content?id=bpbFAAAACAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Persépolis|Marjane Satrapi": {
+    "isbn": "9788417910143",
+    "pages": 352,
+    "cover_image_url": "https://books.google.com/books/content?id=SMjJywEACAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Watchmen|Alan Moore": {
+    "isbn": "9781779501837",
+    "pages": 452,
+    "cover_image_url": "https://books.google.com/books/content?id=EOObDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Turma da Mônica: Laços|Vitor Cafaggi": {
+    "isbn": "9786525923604",
+    "pages": null,
+    "cover_image_url": "https://covers.openlibrary.org/b/id/10838714-L.jpg"
+  },
+  "One Piece Vol. 1|Eiichiro Oda": {
+    "isbn": "9788542621334",
+    "pages": 213,
+    "cover_image_url": "https://books.google.com/books/content?id=8DOZDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Death Note Vol. 1|Tsugumi Ohba": {
+    "isbn": "9781421525778",
+    "pages": null,
+    "cover_image_url": "https://books.google.com/books/content?id=k_rhPQAACAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Steve Jobs|Walter Isaacson": {
+    "isbn": "9786555603330",
+    "pages": 734,
+    "cover_image_url": "https://books.google.com/books/content?id=LbuZEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Eu Sou Malala|Malala Yousafzai": {
+    "isbn": "9788543802732",
+    "pages": 199,
+    "cover_image_url": "https://books.google.com/books/content?id=w0SjBgAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Diário de Anne Frank|Anne Frank": {
+    "isbn": "9788501044457",
+    "pages": 372,
+    "cover_image_url": "https://books.google.com/books/content?id=vtWhueS9gQEC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Minha História|Michelle Obama": {
+    "isbn": "9789896656065",
+    "pages": 667,
+    "cover_image_url": "https://books.google.com/books/content?id=uIt5DwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Sapiens: Uma Breve História da Humanidade|Yuval Noah Harari": {
+    "isbn": "9789895641291",
+    "pages": 363,
+    "cover_image_url": "https://books.google.com/books/content?id=NZZWEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "1808|Laurentino Gomes": {
+    "isbn": "9788525061645",
+    "pages": 175,
+    "cover_image_url": "https://books.google.com/books/content?id=4KNxCgAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Escravidão|Laurentino Gomes": {
+    "isbn": "9786559870776",
+    "pages": 668,
+    "cover_image_url": "https://books.google.com/books/content?id=nG13EAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Armas, Germes e Aço|Jared Diamond": {
+    "isbn": "9788501112811",
+    "pages": 688,
+    "cover_image_url": "https://books.google.com/books/content?id=D2Y-DwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Uma Breve História do Tempo|Stephen Hawking": {
+    "isbn": "9788580576474",
+    "pages": 290,
+    "cover_image_url": "https://books.google.com/books/content?id=FrcPBgAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Cosmos|Carl Sagan": {
+    "isbn": "9780307800985",
+    "pages": 390,
+    "cover_image_url": "https://books.google.com/books/content?id=EIqoiww1r9sC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Gene Egoísta|Richard Dawkins": {
+    "isbn": "9788543810096",
+    "pages": 552,
+    "cover_image_url": "https://books.google.com/books/content?id=zgUmDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Universo numa Casca de Noz|Stephen Hawking": {
+    "isbn": "9788580578881",
+    "pages": 224,
+    "cover_image_url": "https://covers.openlibrary.org/b/id/8673699-L.jpg"
+  },
+  "O Mundo de Sofia|Jostein Gaarder": {
+    "isbn": "9788580865189",
+    "pages": 457,
+    "cover_image_url": "https://books.google.com/books/content?id=2DgT_J9HyogC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Meditações|Marco Aurélio": {
+    "isbn": "9786555480818",
+    "pages": 143,
+    "cover_image_url": "https://books.google.com/books/content?id=XVXGEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Mito de Sísifo|Albert Camus": {
+    "isbn": "9788501067258",
+    "pages": 168,
+    "cover_image_url": "https://books.google.com/books/content?id=C__NbgPWzDUC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Assim Falou Zaratustra|Friedrich Nietzsche": {
+    "isbn": "9788554510541",
+    "pages": 260,
+    "cover_image_url": "https://books.google.com/books/content?id=_CJHDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Pai Rico, Pai Pobre|Robert T. Kiyosaki": {
+    "isbn": "9789897875595",
+    "pages": 114,
+    "cover_image_url": "https://books.google.com/books/content?id=bVngEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "A Psicologia Financeira|Morgan Housel": {
+    "isbn": "9786555111101",
+    "pages": 301,
+    "cover_image_url": "https://covers.openlibrary.org/b/id/10389354-L.jpg"
+  },
+  "Rápido e Devagar|Daniel Kahneman": {
+    "isbn": "9788539004010",
+    "pages": 441,
+    "cover_image_url": "https://books.google.com/books/content?id=d3FloqhQHgQC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "A Startup Enxuta|Eric Ries": {
+    "isbn": "9788581780139",
+    "pages": 298,
+    "cover_image_url": "https://books.google.com/books/content?id=vLiUj1h5fhkC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Investidor Inteligente|Benjamin Graham": {
+    "isbn": "9788520925775",
+    "pages": 454,
+    "cover_image_url": "https://books.google.com/books/content?id=NYarDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Antologia Poética|Carlos Drummond de Andrade": {
+    "isbn": "9786555875027",
+    "pages": 340,
+    "cover_image_url": "https://books.google.com/books/content?id=HYJlEAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Morte e Vida Severina|João Cabral de Melo Neto": {
+    "isbn": "9788539001194",
+    "pages": 136,
+    "cover_image_url": "https://books.google.com/books/content?id=Ahj7XZhJxvcC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Mensagem|Fernando Pessoa": {
+    "isbn": "9786555520873",
+    "pages": 77,
+    "cover_image_url": "https://books.google.com/books/content?id=PV_4DwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Estrela da Vida Inteira|Manuel Bandeira": {
+    "isbn": "9788520904657",
+    "pages": 447,
+    "cover_image_url": "https://covers.openlibrary.org/b/id/12778301-L.jpg"
+  },
+  "Outros Jeitos de Usar a Boca|Rupi Kaur": {
+    "isbn": "9788542240597",
+    "pages": 312,
+    "cover_image_url": "https://books.google.com/books/content?id=C5jHEQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Laços de Família|Clarice Lispector": {
+    "isbn": "9786555950021",
+    "pages": 138,
+    "cover_image_url": "https://books.google.com/books/content?id=yDjnDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Felicidade Clandestina|Clarice Lispector": {
+    "isbn": "9789895961115",
+    "pages": 154,
+    "cover_image_url": "https://books.google.com/books/content?id=kpnTEQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Primeiras Estórias|João Guimarães Rosa": {
+    "isbn": "9788520929780",
+    "pages": 200,
+    "cover_image_url": "https://covers.openlibrary.org/b/id/9299221-L.jpg"
+  },
+  "Auto da Compadecida|Ariano Suassuna": {
+    "isbn": "9788520942833",
+    "pages": 170,
+    "cover_image_url": "https://books.google.com/books/content?id=I0pWDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Hamlet|William Shakespeare": {
+    "isbn": "9789724429779",
+    "pages": 609,
+    "cover_image_url": "https://books.google.com/books/content?id=arMGEgAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Romeu e Julieta|William Shakespeare": {
+    "isbn": "9788525408785",
+    "pages": 110,
+    "cover_image_url": "https://books.google.com/books/content?id=WKFNvD970cIC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Vestido de Noiva|Nelson Rodrigues": {
+    "isbn": "9788520935354",
+    "pages": 94,
+    "cover_image_url": "https://books.google.com/books/content?id=7c0UfrZ9RKgC&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Comédias da Vida Privada|Luis Fernando Verissimo": {
+    "isbn": "9788539001637",
+    "pages": 169,
+    "cover_image_url": "https://books.google.com/books/content?id=ATB_bAZtW_4C&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "O Analista de Bagé|Luis Fernando Verissimo": {
+    "isbn": "9788501159205",
+    "pages": 132,
+    "cover_image_url": "https://covers.openlibrary.org/b/id/13009865-L.jpg"
+  },
+  "Diário de um Banana|Jeff Kinney": {
+    "isbn": "9788576835196",
+    "pages": 227,
+    "cover_image_url": "https://books.google.com/books/content?id=5bgqAgAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "A Cabana|William P. Young": {
+    "isbn": "9788580416916",
+    "pages": 286,
+    "cover_image_url": "https://books.google.com/books/content?id=UhHpDQAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Cartas de um Diabo a seu Aprendiz|C. S. Lewis": {
+    "isbn": "9788578607265",
+    "pages": 171,
+    "cover_image_url": "https://books.google.com/books/content?id=q2EyDwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Código Limpo|Robert C. Martin": {
+    "isbn": "9788555193361",
+    "pages": 176,
+    "cover_image_url": "https://books.google.com/books/content?id=21W_EAAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Algoritmos: Teoria e Prática|Thomas H. Cormen": {
+    "isbn": "9788535271799",
+    "pages": 193,
+    "cover_image_url": "https://books.google.com/books/content?id=GGLcAwAAQBAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
+  },
+  "Cálculo Volume 1|James Stewart": {
+    "isbn": "9788522109685",
+    "pages": 668,
+    "cover_image_url": "https://covers.openlibrary.org/b/id/13128985-L.jpg"
+  },
+  "Fundamentos de Física|David Halliday": {
+    "isbn": "9788521621379",
+    "pages": 354,
+    "cover_image_url": "https://covers.openlibrary.org/b/id/1246724-L.jpg"
+  }
+}
