@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { supabase } from '../services/supabase';
 import { toDbTransactionType, toDbCondition, formatCondition, CONDITION_OPTIONS } from '../constants/listing';
+import { ALL_GENRES } from '../constants/genres';
 
 export default function EditListingScreen({ navigation, route }) {
   const { listing } = route.params || {};
@@ -31,12 +32,8 @@ export default function EditListingScreen({ navigation, route }) {
   
   const [updating, setUpdating] = useState(false);
 
-  const CATEGORIES = [
-    'Fantasia', 'Ficção Histórica', 'Terror', 'Humor', 'Literatura', 
-    'Magia', 'Mistério e Detetive', 'Teatro', 'Poesia', 
-    'Romance', 'Ficção Científica', 'Contos', 'Suspense', 
-    'Jovem Adulto', 'Outros'
-  ];
+  // Lista única de gêneros (src/constants/genres.js); mantém o gênero atual se for antigo
+  const CATEGORIES = genre && !ALL_GENRES.includes(genre) ? [...ALL_GENRES, genre] : ALL_GENRES;
 
   // Preenche os campos assim que a tela abre com os dados que vieram do cartão
   useEffect(() => {

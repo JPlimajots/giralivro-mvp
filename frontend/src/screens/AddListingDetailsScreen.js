@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { supabase } from '../services/supabase';
 import { toDbTransactionType, toDbCondition, CONDITION_OPTIONS } from '../constants/listing';
+import { ALL_GENRES, genreFromSubjects } from '../constants/genres';
 
 export default function AddListingDetailsScreen({ navigation, route }) {
   const {
@@ -123,13 +124,8 @@ export default function AddListingDetailsScreen({ navigation, route }) {
     };
   }, [coverUrl]);
 
-  // 1. Lista de Gêneros Traduzida para PT-BR
-  const CATEGORIES = [
-    'Fantasia', 'Ficção Histórica', 'Terror', 'Humor', 'Literatura',
-    'Magia', 'Mistério e Detetive', 'Teatro', 'Poesia',
-    'Romance', 'Ficção Científica', 'Contos', 'Suspense',
-    'Jovem Adulto', 'Outros'
-  ];
+  // Lista única de gêneros (src/constants/genres.js)
+  const CATEGORIES = ALL_GENRES;
 
   const handleLookupIsbn = async () => {
     if (!isbn.trim()) {
@@ -177,38 +173,8 @@ export default function AddListingDetailsScreen({ navigation, route }) {
 
           console.log("🛠️ Assuntos Encontrados (Deep Fetch):", subStr);
 
-          // Dicionário de mapeamento com palavras-chave
-          const genreMappings = [
-            { keys: ['science fiction', 'sci-fi', 'cyberpunk'], genre: 'Ficção Científica' },
-            { keys: ['fantasy', 'magic'], genre: 'Fantasia' },
-            { keys: ['historical fiction', 'history'], genre: 'Ficção Histórica' },
-            { keys: ['horror'], genre: 'Terror' },
-            { keys: ['humor', 'comedy'], genre: 'Humor' },
-            { keys: ['mystery', 'detective'], genre: 'Mistério e Detetive' },
-            { keys: ['plays', 'drama'], genre: 'Teatro' },
-            { keys: ['poetry'], genre: 'Poesia' },
-            { keys: ['romance', 'love'], genre: 'Romance' },
-            { keys: ['short stories'], genre: 'Contos' },
-            { keys: ['thriller', 'suspense'], genre: 'Suspense' },
-            { keys: ['young adult', 'juvenile'], genre: 'Jovem Adulto' },
-            { keys: ['literature', 'fiction'], genre: 'Literatura' }
-          ];
-
-          let bestMatch = 'Outros';
-          let earliestIndex = Infinity; // Começa no infinito
-
-          // Procura qual palavra-chave aparece PRIMEIRO no texto da API
-          genreMappings.forEach(mapping => {
-            mapping.keys.forEach(keyword => {
-              const idx = subStr.indexOf(keyword);
-              if (idx !== -1 && idx < earliestIndex) {
-                earliestIndex = idx;
-                bestMatch = mapping.genre;
-              }
-            });
-          });
-
-          setGenre(bestMatch);
+          // Mapeia os assuntos (em inglês) para um gênero da lista única
+          setGenre(genreFromSubjects(subStr));
         } else {
           console.log("🛠️ Nenhum assunto encontrado.");
           setGenre('Outros');

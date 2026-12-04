@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { supabase } from '../services/supabase';
 import { formatTransactionType, transactionTypesForFilter, formatCondition } from '../constants/listing';
+import { sameGenre } from '../constants/genres';
 import { getAddressFromCep } from '../services/cep';
 import FilterBottomSheet from './FilterBottomSheet';
 
@@ -74,6 +75,11 @@ export default function SearchScreen({ navigation }) {
       if (error) throw error;
 
       let filtered = data || [];
+
+      // Gênero fica em books.genre: filtra no app depois de buscar
+      if (appliedFilters.genre && appliedFilters.genre !== 'todos') {
+        filtered = filtered.filter(item => sameGenre(item.books?.genre, appliedFilters.genre));
+      }
 
       if (queryText.trim()) {
         const term = queryText.trim().toLowerCase();

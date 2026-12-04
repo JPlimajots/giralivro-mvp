@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { supabase } from '../services/supabase';
 import { formatCondition } from '../constants/listing';
+import { MAIN_GENRES, sameGenre } from '../constants/genres';
 import { COLORS } from '../constants/theme';
 
 export default function VisitorScreen({ navigation, route }) {
@@ -23,12 +24,9 @@ export default function VisitorScreen({ navigation, route }) {
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const filters = [
-    { id: 'todos', label: 'Todos' },
-    { id: 'Ficção', label: 'Ficção' },
-    { id: 'Romance', label: 'Romance' },
-    { id: 'Fantasia', label: 'Fantasia' },
-  ];
+  // Gêneros escolhidos no primeiro acesso aparecem primeiro nos filtros
+  const filterGenres = [...new Set([...selectedGenres, ...MAIN_GENRES])];
+  const filters = [{ id: 'todos', label: 'Todos' }, ...filterGenres.map((g) => ({ id: g, label: g }))];
 
   const fetchPublicFeed = async () => {
     setLoading(true);
@@ -38,7 +36,7 @@ export default function VisitorScreen({ navigation, route }) {
         .select('*, books(*)')
         .eq('status', 'ATIVO')
         .order('created_at', { ascending: false })
-        .limit(20);
+        .limit(60);
 
       if (error) throw error;
 
@@ -51,7 +49,7 @@ export default function VisitorScreen({ navigation, route }) {
         price: item.price,
         condition: formatCondition(item.condition),
         neighborhood: addressInfo?.bairro || (cep ? `CEP ${cep}` : 'sua região'),
-        genre: item.genre || 'Ficção',
+        genre: item.books?.genre || 'Outros',
       }));
 
       setBooks(formatted);
@@ -70,7 +68,7 @@ export default function VisitorScreen({ navigation, route }) {
   const filteredBooks = books.filter((book) => {
     const matchesFilter =
       selectedFilter === 'todos' ||
-      book.genre?.toLowerCase() === selectedFilter.toLowerCase();
+      sameGenre(book.genre, selectedFilter);
     const term = searchText.trim().toLowerCase();
     const matchesSearch =
       !term ||

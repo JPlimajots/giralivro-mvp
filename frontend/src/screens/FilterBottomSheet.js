@@ -8,19 +8,9 @@ import {
   ScrollView
 } from 'react-native';
 import { COLORS } from '../constants/theme';
+import { ALL_GENRES } from '../constants/genres';
 
-const GENRES = [
-  'Todos',
-  'Ficção',
-  'Romance',
-  'Fantasia',
-  'Ciência',
-  'História',
-  'Biografia',
-  'Acadêmico',
-  'Infantil',
-  'Outros'
-];
+const GENRES = ['Todos', ...ALL_GENRES];
 
 const MODALITIES = ['Todas', 'TROCA', 'VENDA', 'DOAÇÃO'];
 
