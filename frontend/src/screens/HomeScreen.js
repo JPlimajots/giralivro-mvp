@@ -51,13 +51,14 @@ export default function HomeScreen({ navigation }) {
       if (user) {
         const { data: profile } = await supabase
           .from('profiles')
-          .select('full_name, zip_code, favorite_genres')
+          .select('full_name, zip_code')
           .eq('id', user.id)
           .maybeSingle();
 
         const name = profile?.full_name || user.user_metadata?.full_name || 'Leitor(a)';
         const zip = profile?.zip_code || user.user_metadata?.cep || user.user_metadata?.zip_code || '';
-        favGenres = profile?.favorite_genres || [];
+        // Os gêneros favoritos ficam nos metadados do usuário (salvos no cadastro), não na tabela profiles
+        favGenres = user.user_metadata?.favorite_genres || [];
         setUserName(name.split(' ')[0].toUpperCase());
 
         if (zip) {
