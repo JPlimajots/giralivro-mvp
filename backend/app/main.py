@@ -42,7 +42,8 @@ def read_root():
 @app.get("/health")
 def health_check():
     try:
-        response = supabase.table("genres").select("*").limit(1).execute()
+        # Consulta leve em uma tabela que existe no schema (backend/sql/schema.sql)
+        supabase.table("books").select("id").limit(1).execute()
         return {"status": "ok", "database": "connected"}
     except Exception as e:
         return {"status": "ok", "database": "standalone_mode", "detail": str(e)}
