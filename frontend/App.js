@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, ActivityIndicator } from 'react-native';
+import { View, ActivityIndicator, Platform } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -36,7 +36,9 @@ import ChatConversationScreen from './src/screens/ChatConversationScreen';
 const Stack = createNativeStackNavigator();
 
 // Capturar antes de o cliente de autenticação remover os parâmetros do link.
-const callbackUrl = typeof window !== 'undefined' ? new URL(window.location.href) : null;
+// Só existe URL de navegador na web: no celular (Expo Go) window existe, mas window.location não.
+const isWeb = Platform.OS === 'web' && typeof window !== 'undefined' && Boolean(window.location);
+const callbackUrl = isWeb ? new URL(window.location.href) : null;
 const callbackHash = new URLSearchParams(callbackUrl?.hash.slice(1) || '');
 const isRecoveryCallback = callbackUrl?.searchParams.get('recovery') === '1'
   || callbackHash.get('type') === 'recovery'
@@ -67,7 +69,7 @@ export default function App() {
         if (isRecoveryCallback) {
           setRecoveryStatus(current => current === 'ready' ? current
             : (!error && hasRecoveryTokens && session ? 'ready' : 'invalid'));
-          if (typeof window !== 'undefined') {
+          if (isWeb) {
             const cleanUrl = new URL(window.location.href);
             cleanUrl.hash = '';
             cleanUrl.searchParams.delete('recovery');
@@ -80,7 +82,7 @@ export default function App() {
           await AsyncStorage.setItem('@giralivro:token', session.access_token);
         } else {
           // Se o Supabase estiver processando um redirecionamento OAuth na URL, aguarda o listener
-          if (typeof window !== 'undefined' && (window.location?.hash?.includes('access_token') || window.location?.search?.includes('code'))) {
+          if (isWeb && (window.location?.hash?.includes('access_token') || window.location?.search?.includes('code'))) {
             console.log('OAuth URL callback detectada, aguardando processamento da sessão...');
             return;
           }
