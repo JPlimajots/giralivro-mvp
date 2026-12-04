@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { supabase } from '../services/supabase';
-import { formatTransactionType } from '../constants/listing';
+import { formatTransactionType, transactionTypesForFilter } from '../constants/listing';
 import { getAddressFromCep } from '../services/cep';
 import FilterBottomSheet from './FilterBottomSheet';
 
@@ -64,8 +64,10 @@ export default function SearchScreen({ navigation }) {
         .eq('status', 'ATIVO')
         .order('created_at', { ascending: false });
 
-      if (appliedFilters.modality && appliedFilters.modality !== 'todas') {
-        query = query.ilike('transaction_type', `%${appliedFilters.modality}%`);
+      // transaction_type é enum no banco: ilike não funciona, então filtramos pelos valores exatos
+      const modalityTypes = transactionTypesForFilter(appliedFilters.modality);
+      if (modalityTypes) {
+        query = query.in('transaction_type', modalityTypes);
       }
 
       const { data, error } = await query;
