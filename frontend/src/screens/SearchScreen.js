@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { supabase } from '../services/supabase';
+import { formatTransactionType } from '../constants/listing';
 import { getAddressFromCep } from '../services/cep';
 import FilterBottomSheet from './FilterBottomSheet';
 
@@ -178,7 +179,7 @@ export default function SearchScreen({ navigation }) {
                   <View style={styles.badgeRow}>
                     <View style={styles.modalityBadge}>
                       <Text style={styles.modalityText}>
-                        {item.transaction_type} {item.price ? `R$ ${Number(item.price).toFixed(2)}` : ''}
+                        {formatTransactionType(item.transaction_type)} {item.price ? `R$ ${Number(item.price).toFixed(2)}` : ''}
                       </Text>
                     </View>
                     {item.condition ? (

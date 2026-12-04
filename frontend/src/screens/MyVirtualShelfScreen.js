@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useIsFocused } from '@react-navigation/native';
 import { supabase } from '../services/supabase';
+import { formatTransactionType } from '../constants/listing';
 import { COLORS } from '../constants/theme';
 
 export default function MyVirtualShelfScreen({ navigation }) {
@@ -178,7 +179,7 @@ export default function MyVirtualShelfScreen({ navigation }) {
               const title = book.title || item.title || 'Sem título';
               const author = book.author || item.author || '';
               const cover = book.cover_image_url || item.cover_url;
-              const formattedModality = `${item.transaction_type || 'DISPONÍVEL'}${item.price ? ` • R$ ${Number(item.price).toFixed(2)}` : ''}`;
+              const formattedModality = `${formatTransactionType(item.transaction_type)}${item.price ? ` • R$ ${Number(item.price).toFixed(2)}` : ''}`;
 
               return (
                 <TouchableOpacity 

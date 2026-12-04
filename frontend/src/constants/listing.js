@@ -37,3 +37,44 @@ export function formatListingStatus(status) {
   const value = normalizeListingStatus(status);
   return STATUS_LABELS[value] || value;
 }
+
+// ---------- Modalidade (enum transaction_type) ----------
+export const TRANSACTION_TYPE = {
+  VENDA: 'VENDA',
+  TROCA: 'TROCA',
+  DOACAO: 'DOACAO',
+  VENDA_TROCA: 'VENDA_TROCA',
+};
+
+const TRANSACTION_LABELS = {
+  VENDA: 'VENDA',
+  TROCA: 'TROCA',
+  DOACAO: 'DOAÇÃO',
+  VENDA_TROCA: 'VENDA OU TROCA',
+};
+
+// Converte as opções marcadas na tela para o valor do enum.
+export function toDbTransactionType({ isTrade, isSale, isDonation }) {
+  if (isDonation) return TRANSACTION_TYPE.DOACAO;
+  if (isSale && isTrade) return TRANSACTION_TYPE.VENDA_TROCA;
+  if (isSale) return TRANSACTION_TYPE.VENDA;
+  return TRANSACTION_TYPE.TROCA;
+}
+
+export function formatTransactionType(type) {
+  if (!type) return 'DISPONÍVEL';
+  return TRANSACTION_LABELS[type] || String(type).replace(/_/g, ' ');
+}
+
+// Valores do enum que aparecem ao filtrar por uma modalidade na busca.
+// Ex.: filtrar por TROCA também traz anúncios VENDA_TROCA.
+export function transactionTypesForFilter(label) {
+  const upper = String(label || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toUpperCase();
+  if (upper === 'TROCA') return [TRANSACTION_TYPE.TROCA, TRANSACTION_TYPE.VENDA_TROCA];
+  if (upper === 'VENDA') return [TRANSACTION_TYPE.VENDA, TRANSACTION_TYPE.VENDA_TROCA];
+  if (upper === 'DOACAO') return [TRANSACTION_TYPE.DOACAO];
+  return null;
+}

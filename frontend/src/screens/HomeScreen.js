@@ -12,6 +12,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { supabase } from '../services/supabase';
+import { formatTransactionType } from '../constants/listing';
 import { getAddressFromCep } from '../services/cep';
 
 export default function HomeScreen({ navigation }) {
@@ -262,7 +263,7 @@ export default function HomeScreen({ navigation }) {
                           ? styles.badgeOrangeText 
                           : styles.badgeBlueText
                     ]}>
-                      {listing.transaction_type === 'DOACAO' ? 'DOAÇÃO' : listing.transaction_type || 'DISPONÍVEL'}
+                      {formatTransactionType(listing.transaction_type)}
                     </Text>
                   </View>
                   <Text style={styles.cardTitle} numberOfLines={1}>{listing.books?.title || 'Sem título'}</Text>

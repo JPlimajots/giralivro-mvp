@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { supabase } from '../services/supabase';
+import { toDbTransactionType } from '../constants/listing';
 import { api } from '../services/api';
 
 export default function AddListingDetailsScreen({ navigation, route }) {
@@ -276,16 +277,7 @@ export default function AddListingDetailsScreen({ navigation, route }) {
       return;
     }
 
-    let dbModality = 'TROCA';
-    if (isDonation) {
-      dbModality = 'DOACAO';
-    } else if (isSale && isTrade) {
-      dbModality = 'VENDA OU TROCA';
-    } else if (isSale) {
-      dbModality = 'VENDA';
-    } else if (isTrade) {
-      dbModality = 'TROCA';
-    }
+    const dbModality = toDbTransactionType({ isTrade, isSale, isDonation });
 
     const conditionMap = {
       'Novo': 'NOVO',

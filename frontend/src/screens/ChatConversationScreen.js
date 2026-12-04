@@ -24,7 +24,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { supabase } from '../services/supabase';
-import { LISTING_STATUS, normalizeListingStatus, formatListingStatus } from '../constants/listing';
+import { LISTING_STATUS, normalizeListingStatus, formatListingStatus, formatTransactionType } from '../constants/listing';
 
 export default function ChatConversationScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
@@ -330,7 +330,7 @@ export default function ChatConversationScreen({ navigation, route }) {
         <View style={styles.bookInfo}>
           <Text style={styles.bookTitle} numberOfLines={1}>{bookTitle}</Text>
           <View style={styles.statusRow}>
-            <Text style={styles.bookModality}>{modality}</Text>
+            <Text style={styles.bookModality}>{formatTransactionType(listingData?.transaction_type)}</Text>
             <View style={[styles.statusBadge, listingStatus === LISTING_STATUS.RESERVADO && styles.statusBadgeReserved]}>
               <Text style={styles.statusBadgeText}>{formatListingStatus(listingStatus)}</Text>
             </View>

@@ -17,6 +17,7 @@ import {
 import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { supabase } from '../services/supabase';
+import { TRANSACTION_TYPE, formatTransactionType } from '../constants/listing';
 import { getOrCreateConversation } from '../services/chatService';
 
 const { width: screenWidth } = Dimensions.get('window');
@@ -150,11 +151,11 @@ export default function BookDetailsScreen({ route, navigation }) {
   const modality = listing.transaction_type || listing.modality || 'DISPONÍVEL';
   const condition = listing.condition || 'Excelente';
   const price = listing.price;
-  const formattedPrice = (modality === 'DOACAO' || modality === 'DOAÇÃO')
+  const formattedPrice = (modality === TRANSACTION_TYPE.DOACAO || modality === 'DOAÇÃO')
     ? 'GRÁTIS (Doação)'
-    : modality === 'TROCA'
+    : modality === TRANSACTION_TYPE.TROCA
       ? 'Disponível para Troca'
-      : modality === 'VENDA OU TROCA'
+      : modality === TRANSACTION_TYPE.VENDA_TROCA || modality === 'VENDA OU TROCA'
         ? `R$ ${Number(price || 0).toFixed(2)} ou Troca`
         : price
           ? `R$ ${Number(price).toFixed(2)}`
@@ -269,7 +270,7 @@ export default function BookDetailsScreen({ route, navigation }) {
         <View style={styles.detailsSection}>
           <View style={styles.badgeRow}>
             <View style={[styles.modalityBadge, (modality === 'DOACAO' || modality === 'DOAÇÃO') ? styles.badgeGreen : styles.badgeBlue]}>
-              <Text style={styles.modalityBadgeText}>{modality === 'DOACAO' ? 'DOAÇÃO' : modality}</Text>
+              <Text style={styles.modalityBadgeText}>{formatTransactionType(modality)}</Text>
             </View>
             <View style={styles.conditionBadge}>
               <Text style={styles.conditionBadgeText}>{`Estado: ${condition}`}</Text>
