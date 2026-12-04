@@ -93,13 +93,18 @@ export default function SignUpScreen({ navigation, route }) {
       }
 
       // Os objetivos permanecem nos metadados do usuário, não na tabela profiles.
+      // O trigger on_auth_user_created já cria o perfil (id, full_name, email) no banco;
+      // por isso usamos upsert para completar o CEP em vez de insert (que daria 23505).
       if (data?.user) {
-        const { error: profileError } = await supabase.from('profiles').insert({
-          id: data.user.id,
-          full_name: fullName.trim(),
-          email: email.trim(),
-          zip_code: cep.trim(),
-        });
+        const { error: profileError } = await supabase.from('profiles').upsert(
+          {
+            id: data.user.id,
+            full_name: fullName.trim(),
+            email: email.trim(),
+            zip_code: cep.trim(),
+          },
+          { onConflict: 'id' }
+        );
         if (profileError) {
           if (profileError.code === '23505') {
             showMessage('Perfil já existente', 'Já existe um perfil para este cadastro. Os dados existentes foram preservados. Faça login para acessar sua conta.');
