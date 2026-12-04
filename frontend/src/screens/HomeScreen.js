@@ -13,6 +13,7 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { supabase } from '../services/supabase';
 import { formatTransactionType } from '../constants/listing';
+import { recommendListings, countGenres } from '../services/recommendation';
 import { getAddressFromCep } from '../services/cep';
 
 export default function HomeScreen({ navigation }) {
@@ -47,11 +48,12 @@ export default function HomeScreen({ navigation }) {
       // Pegar dados do usuário logado
       const { data: { user } } = await supabase.auth.getUser();
       let favGenres = [];
+      let userCoords = null;
 
       if (user) {
         const { data: profile } = await supabase
           .from('profiles')
-          .select('full_name, zip_code')
+          .select('full_name, zip_code, lat, lng')
           .eq('id', user.id)
           .maybeSingle();
 
@@ -59,6 +61,7 @@ export default function HomeScreen({ navigation }) {
         const zip = profile?.zip_code || user.user_metadata?.cep || user.user_metadata?.zip_code || '';
         // Os gêneros favoritos ficam nos metadados do usuário (salvos no cadastro), não na tabela profiles
         favGenres = user.user_metadata?.favorite_genres || [];
+        if (profile?.lat != null && profile?.lng != null) userCoords = { lat: profile.lat, lng: profile.lng };
         setUserName(name.split(' ')[0].toUpperCase());
 
         if (zip) {
@@ -79,32 +82,41 @@ export default function HomeScreen({ navigation }) {
         }
       }
 
-      // Buscar anúncios ativos com dados dos livros
+      // Buscar anúncios ativos com dados dos livros e a localização de quem anunciou
       const { data: listingsData, error } = await supabase
         .from('listings')
-        .select('*, books(id, title, author, cover_image_url, genre, isbn)')
+        .select('*, books(id, title, author, cover_image_url, genre, isbn), owner:profiles!listings_user_id_fkey(lat, lng)')
         .eq('status', 'ATIVO')
         .order('created_at', { ascending: false })
-        .limit(20);
+        .limit(150);
 
       if (error) throw error;
       const allActive = listingsData || [];
-      setListings(allActive);
+      setListings(allActive.slice(0, 20));
 
-      // Calcular recomendações personalizadas com justificativa (US-10)
+      // Recomendações personalizadas com justificativa (US-10): ver src/services/recommendation.js
       if (user && allActive.length > 0) {
-        const normalizedFavs = favGenres.map(g => g.toLowerCase());
-        const recs = allActive
-          .filter(item => item.user_id !== user.id)
-          .map(item => {
-            const g = (item.genre || item.books?.genre || '').toLowerCase();
-            const matched = normalizedFavs.find(f => g.includes(f) || f.includes(g));
-            return {
-              ...item,
-              reason: matched ? `Porque você curte ${matched.charAt(0).toUpperCase() + matched.slice(1)}` : 'Popular perto de você'
-            };
-          })
-          .slice(0, 10);
+        const [{ data: wishRows }, { data: interactions }] = await Promise.all([
+          supabase.from('wishlist').select('book_id').eq('user_id', user.id),
+          supabase
+            .from('interacoes_usuario')
+            .select('listing_id, tipo_interacao, listings(books(genre))')
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false })
+            .limit(200),
+        ]);
+        const recs = recommendListings({
+          listings: allActive,
+          userId: user.id,
+          favoriteGenres: favGenres,
+          objectives: user.user_metadata?.objectives || [],
+          wishlistBookIds: (wishRows || []).map((w) => w.book_id),
+          userCoords,
+          viewedGenres: countGenres(interactions || [], 'VISUALIZACAO'),
+          dislikedGenres: countGenres(interactions || [], 'DISLIKE'),
+          dislikedListingIds: (interactions || []).filter((i) => i.tipo_interacao === 'DISLIKE').map((i) => i.listing_id),
+          limit: 10,
+        });
         setRecommendedListings(recs);
       }
     } catch (error) {

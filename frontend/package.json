@@ -9,7 +9,8 @@
     "web": "expo start --web",
     "demo:simular": "node scripts/demo/seed-demo.mjs --simular",
     "demo:popular": "node --env-file=.env.demo.local scripts/demo/seed-demo.mjs",
-    "demo:limpar": "node --env-file=.env.demo.local scripts/demo/seed-demo.mjs --limpar"
+    "demo:limpar": "node --env-file=.env.demo.local scripts/demo/seed-demo.mjs --limpar",
+    "test": "node --test \"tests/*.test.mjs\""
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",

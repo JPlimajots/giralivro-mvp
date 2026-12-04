@@ -56,6 +56,14 @@ export default function BookDetailsScreen({ route, navigation }) {
       const { data: { user } } = await supabase.auth.getUser();
       setCurrentUser(user);
 
+      // Registra a visualização: a recomendação da Home aprende os gêneros que a pessoa abre
+      if (user && listing?.id && listing?.transaction_type && listing.user_id !== user.id) {
+        supabase
+          .from('interacoes_usuario')
+          .insert({ user_id: user.id, listing_id: listing.id, tipo_interacao: 'VISUALIZACAO' })
+          .then(({ error }) => error && console.log('Aviso: visualização não registrada:', error.message));
+      }
+
       if (listing?.user_id) {
         try {
           const { data } = await supabase
